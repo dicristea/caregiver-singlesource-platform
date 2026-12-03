@@ -23,12 +23,13 @@ Privacy comes first: the caregiver chooses who can see documents before the firs
 
 | Status | Feature | Owner | Notes |
 | --- | --- | --- | --- |
-| ✅ | Multi-page scan, read on the phone | Diana | Open-source OCR; the photo is never uploaded |
-| ✅ | Review: page sources, edit, add to notes, add or update reminders | Diana | Nothing is saved without the caregiver's approval |
-| ✅ | "Remind now" push notification | Diana | Real notification on the phone (Home Screen app) |
+| ✅ | Scan → review → reminder flow: page sources, edit, add to notes, add or update reminders | Diana | Nothing is saved without the caregiver's approval |
 | ✅ | Privacy controls | Diana | The version that won our privacy experiment |
 | ✅ | Today, Circle, Elena's meds, reminders and documents, Settings | Diana | Demo data |
-| ✅ | Experiment event logging | Diana | On the device; ids and yes/no values only |
+| ✅ | Behavior tracking for experiments | Diana | Records what people do (e.g. real vs. sample upload), ids and yes/no only, on the phone |
+| ✅ | Backend prototype: saved data, sharing rules, server OCR, scheduled push | Zoe | Separate team repo; not connected to the app yet |
+| ✅ | Task API prototype: people, tasks, draft-and-approve | Yu-Jye | Separate team repo; not connected to the app yet |
+| ✅ | Real documents: multi-page scan read on the phone, reminders saved, "Remind now" push notification | Diana (lead), Zoe, Yu-Jye | Tested on the iPhone Home Screen app |
 | 🟡 | Accounts and sync across the family | TBD | Start from Zoe's backend prototype |
 | 🟡 | Reminders that fire on schedule, plus text and email | TBD | Needs the server |
 | 🟡 | Reading more document types (bills, insurance letters) | TBD |  |
