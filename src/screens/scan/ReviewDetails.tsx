@@ -26,16 +26,18 @@ export function ReviewDetails() {
   const navigate = useNavigate()
   const store = useStore()
   const { review, toggleKeep, finishReview, cancelReview, showToast, reviewPendingHandout } = store
-  // ?pending=handout: open the handout that was already read (Today → "4 new details to review").
-  const pending = useSearchParams()[0].get('pending') === 'handout'
+  // ?pending=handout: reopen the latest unsaved scan (Today → "new details to review").
+  // ?pending=levo: the thyroid handout (tag on Elena's meds).
+  const which = useSearchParams()[0].get('pending')
+  const pending = which === 'handout' || which === 'levo'
   useEffect(() => {
-    if (pending && !review) reviewPendingHandout()
-  }, [pending, review, reviewPendingHandout])
+    if (pending && !review) reviewPendingHandout(which === 'levo' ? 'levo' : 'latest')
+  }, [pending, which, review, reviewPendingHandout])
   const [sheetFor, setSheetFor] = useState<string | null>(null)
   const [moreOpen, setMoreOpen] = useState(false)
   const [saving, setSaving] = useState(false)
 
-  if (!review) return pending ? null : <Navigate to="/" replace />
+  if (!review) return pending && (which === 'levo' || store.pendingReview) ? null : <Navigate to="/" replace />
   const { result, kept, edits, reminderUpdated, addedReminders } = review
   const critical = result.details.filter((d) => d.critical)
   const more = result.details.filter((d) => !d.critical)
@@ -86,7 +88,7 @@ export function ReviewDetails() {
               </Chip>
             </span>
             <span style={{ fontSize: 17, fontWeight: 700 }}>{result.title}</span>
-            <span className="t-sub">For Elena · scanned just now · {result.pageCount} {result.pageCount === 1 ? 'page' : 'pages'}</span>
+            <span className="t-sub">For Elena · {result.pageCount} {result.pageCount === 1 ? 'page' : 'pages'}</span>
           </div>
         </div>
       </Card>

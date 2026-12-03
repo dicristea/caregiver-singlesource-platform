@@ -24,6 +24,8 @@ interface PersistedState {
   privacy: PrivacySettings
   notif: NotificationPrefs
   review: ReviewSession | null
+  /** The latest scan that hasn't been saved yet (Today's "new details to review" card). Seeded with Elena's handout. */
+  pendingReview: ExtractionResult | null
 }
 
 export interface Toast {
@@ -51,12 +53,21 @@ const initialState = (): PersistedState => ({
   privacy: { configured: false, sharedWithLuca: true, sharedWithFutureInvitees: false, keepPhoto: false },
   notif: { push: true, text: false, email: false, inApp: true },
   review: null,
+  pendingReview: sampleExtraction('elena', true),
 })
 
 function load(): PersistedState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) return { ...initialState(), ...(JSON.parse(raw) as PersistedState) }
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<PersistedState>
+      const base = initialState()
+      if (!('pendingReview' in saved)) {
+        const levoPending = saved.medications?.find((m) => m.id === 'm-levo')?.tags.some((t) => t.to?.startsWith('/scan'))
+        if (!levoPending) base.pendingReview = null
+      }
+      return { ...base, ...saved }
+    }
   } catch {
     /* ignore */
   }
@@ -81,8 +92,8 @@ interface Store extends PersistedState {
   saveNotif: (n: NotificationPrefs) => Promise<void>
 
   startReview: (result: ExtractionResult, real: boolean) => void
-  /** Opens the review for Elena's pharmacy handout that was already read (Today's "4 new details to review"). */
-  reviewPendingHandout: () => void
+  /** Reopens the latest unsaved scan (Today's "new details to review" card). */
+  reviewPendingHandout: (which: 'latest' | 'levo') => void
   toggleKeep: (detailId: string) => void
   editDetail: (detailId: string, text: string) => void
   applyReminderUpdate: (detailId: string, escalateToLuca: boolean) => Promise<void>
@@ -191,13 +202,18 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   const startReview = useCallback(
     (result: ExtractionResult, real: boolean) => {
-      patch(() => ({ review: { result, kept: [], edits: {}, reminderUpdated: false, addedReminders: [], real } }))
+      patch(() => ({ review: { result, kept: [], edits: {}, reminderUpdated: false, addedReminders: [], real }, pendingReview: result }))
     },
     [patch],
   )
 
-  const reviewPendingHandout = useCallback(() => {
-    patch((s) => (s.review ? {} : { review: { result: sampleExtraction('elena', !s.privacy.keepPhoto), kept: [], edits: {}, reminderUpdated: false, addedReminders: [], real: false } }))
+  const reviewPendingHandout = useCallback((which: 'latest' | 'levo') => {
+    patch((s) => {
+      if (s.review) return {}
+      // 'levo': the tag on Elena's thyroid pill always opens that handout, even after a newer scan.
+      const result = which === 'levo' ? (s.pendingReview?.medicationId === 'm-levo' ? s.pendingReview : sampleExtraction('elena', !s.privacy.keepPhoto)) : s.pendingReview
+      return result ? { review: { result, kept: [], edits: {}, reminderUpdated: false, addedReminders: [], real: result.source === 'ocr' } } : {}
+    })
   }, [patch])
 
   const toggleKeep = useCallback(
@@ -303,6 +319,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           : m,
       ),
       review: null,
+      pendingReview: s.pendingReview?.documentId === result.documentId ? null : s.pendingReview,
     }))
     return { remindersAdded: newReminders.length, toMeds: !!(result.medicationId || newMed) }
   }, [state.review, state.reminders, patch, showToast])
