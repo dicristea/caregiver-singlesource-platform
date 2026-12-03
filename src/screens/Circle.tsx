@@ -1,18 +1,27 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, Plus } from 'lucide-react'
 import { Page, SettingsButton } from '../components/layout/layout'
 import { PersonCard, PersonTag } from '../components/domain/domain'
+import { RemindableRow, RemindNowCard } from '../components/domain/RemindNow'
+import { featuredReminder, useRemindNow } from '../state/useRemindNow'
 import { Button, Card, IconTile, ListRow, ScreenHeader, SegmentedControl } from '../components/ui/primitives'
 import { circleOrder, people } from '../data/demo'
 import { useStore } from '../state/AppStore'
 
-/** 02 — Your Circle: everyone Ana cares for. */
+type Tab = 'people' | 'reminders' | 'todos'
+
+/** 02 — Your Circle: everyone Ana cares for, all their reminders, and shared to-dos. */
 export function Circle() {
   const navigate = useNavigate()
-  const { showToast, reminders } = useStore()
-  const [tab, setTab] = useState<'people' | 'todos'>('people')
+  const { showToast, reminders, setReminderEnabled } = useStore()
+  const [params] = useSearchParams()
+  const [tab, setTab] = useState<Tab>(() => (['people', 'reminders', 'todos'].includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'people'))
   const todos = reminders.filter((r) => r.status !== 'done' && r.onToday)
+  const { remindNow, sending } = useRemindNow()
+  // Apixaban's 8 PM dose shows on the same row as 8 AM.
+  const all = reminders.filter((r) => r.id !== 'r-apix-pm')
+  const featured = featuredReminder(all)
 
   return (
     <Page gap={16}>
@@ -23,6 +32,7 @@ export function Circle() {
         onChange={setTab}
         options={[
           { value: 'people', label: 'People' },
+          { value: 'reminders', label: 'Reminders' },
           { value: 'todos', label: 'Shared to-dos' },
         ]}
       />
@@ -37,6 +47,24 @@ export function Circle() {
           <Button variant="outline" size="lg" icon={Plus} full style={{ fontSize: 14, borderStyle: 'dashed', borderColor: 'var(--line-strong)', background: 'transparent' }} onClick={() => showToast({ text: 'Inviting people is coming next' })}>
             Add someone you care for
           </Button>
+        </>
+      ) : tab === 'reminders' ? (
+        <>
+          {featured && <RemindNowCard reminder={featured} sending={!!sending} onRemind={(r, d) => void remindNow(r, d)} />}
+          {circleOrder.map((id) => {
+            const list = all.filter((r) => r.personId === id)
+            if (!list.length) return null
+            return (
+              <section key={id} className="stack-8">
+                <p className="t-section">{people[id].firstName}</p>
+                <Card pad={false}>
+                  {list.map((r) => (
+                    <RemindableRow key={r.id} reminder={r} sending={!!sending} onRemind={(x) => void remindNow(x)} onToggle={(v) => setReminderEnabled(r.id, v)} />
+                  ))}
+                </Card>
+              </section>
+            )
+          })}
         </>
       ) : (
         <Card pad={false}>

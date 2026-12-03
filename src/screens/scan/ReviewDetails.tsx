@@ -50,7 +50,7 @@ export function ReviewDetails() {
     setSaving(false)
     if (!saved) return
     const { toMeds, remindersAdded: reminders } = saved
-    navigate(reminders ? '/people/elena/reminders' : toMeds ? '/people/elena/meds' : '/people/elena/documents', { replace: true })
+    navigate(reminders ? '/circle?tab=reminders' : toMeds ? '/people/elena/meds' : '/people/elena/documents', { replace: true })
     showToast({ text: reminders ? `Saved · ${reminders} reminder${reminders === 1 ? '' : 's'} added for Elena` : toMeds ? 'Saved to Elena’s meds' : 'Saved to Elena’s documents' })
   }
 

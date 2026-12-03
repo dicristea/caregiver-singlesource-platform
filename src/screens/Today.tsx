@@ -45,7 +45,7 @@ export function Today() {
 
       <div className="row-8" style={{ justifyContent: 'space-between' }}>
         <h2 className="t-h3">Today</h2>
-        <button type="button" style={{ fontSize: 14, fontWeight: 500, color: 'var(--green)' }} onClick={() => navigate('/people/elena/reminders')}>
+        <button type="button" style={{ fontSize: 14, fontWeight: 500, color: 'var(--green)' }} onClick={() => navigate('/circle?tab=reminders')}>
           See all
         </button>
       </div>
