@@ -84,7 +84,8 @@ interface Store extends PersistedState {
   editDetail: (detailId: string, text: string) => void
   applyReminderUpdate: (detailId: string, escalateToLuca: boolean) => Promise<void>
   addDraftReminder: (detailId: string) => void
-  finishReview: () => Promise<boolean>
+  /** Saves the review. Returns what was saved (null if it failed), so the UI can say so and route correctly. */
+  finishReview: () => Promise<{ remindersAdded: number; toMeds: boolean } | null>
   cancelReview: () => void
   resetDemo: () => void
 }
@@ -236,17 +237,41 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   const finishReview = useCallback(async () => {
     const review = state.review
-    if (!review) return false
+    if (!review) return null
     const { result, kept, edits } = review
     try {
       await api.saveReview({ documentId: result.documentId, personId: result.personId, keptDetailIds: kept, edits })
     } catch {
       showToast({ text: 'Couldn’t save your review. Try again.' })
-      return false
+      return null
     }
     const keptDetails = result.details.filter((d) => kept.includes(d.id))
     const newRules = keptDetails.flatMap((d) => (edits[d.id] ? [edits[d.id]] : (d.pinAs ?? [])))
-    const outcome = [newRules.length ? `${newRules.length} rule${newRules.length === 1 ? '' : 's'} pinned` : null, review.reminderUpdated ? 'reminder updated' : null].filter(Boolean).join(' · ') || 'Saved for reference'
+    // Reminders the caregiver added from this document ("Add reminder").
+    const newReminders: Reminder[] = keptDetails
+      .filter((d) => d.reminderDraft && review.addedReminders.includes(d.id))
+      .map((d) => {
+        const draft = d.reminderDraft!
+        const at = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(draft.time)
+        const minutes = at ? ((Number(at[1]) % 12) + (at[3].toUpperCase() === 'PM' ? 12 : 0)) * 60 + Number(at[2]) : 0
+        return { id: `r-${result.documentId}-${d.id}`, personId: result.personId, time: draft.time, minutes, title: draft.title, note: draft.note, status: 'due', group: at ? 'daily' : 'visit', enabled: true, onToday: !!at } satisfies Reminder
+      })
+      // Skip a reminder that already exists (same person, title and time), e.g. the seeded 11 AM calcium.
+      .filter((r) => !state.reminders.some((x) => x.personId === r.personId && x.title === r.title && x.time === r.time))
+    // A medication the document introduces (e.g. a new prescription from an ER visit).
+    const medRules = keptDetails.filter((d) => /^(meds|how|avoid|warn)\d*$/.test(d.id)).flatMap((d) => (edits[d.id] ? [edits[d.id]] : (d.pinAs ?? [])))
+    const newMed: Medication | null =
+      !result.medicationId && result.medicationName && medRules.length
+        ? { id: `m-${result.medicationName.toLowerCase()}`, personId: result.personId, name: result.medicationName, purpose: `New · from ${result.typeLabel.toLowerCase()}`, rules: medRules, tags: [{ label: `From ${result.typeLabel.toLowerCase()}`, tone: 'neutral', icon: 'image', to: '/people/elena/documents' }] }
+        : null
+    const outcome =
+      [
+        newRules.length ? `${newRules.length} rule${newRules.length === 1 ? '' : 's'} pinned` : keptDetails.length ? `${keptDetails.length} detail${keptDetails.length === 1 ? '' : 's'} kept` : null,
+        review.reminderUpdated ? 'reminder updated' : null,
+        newReminders.length ? `${newReminders.length} reminder${newReminders.length === 1 ? '' : 's'} added` : null,
+      ]
+        .filter(Boolean)
+        .join(' · ') || 'Saved for reference'
     const doc: DocRecord = {
       id: result.documentId,
       personId: result.personId,
@@ -256,11 +281,12 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       outcome,
       outcomeTone: 'green',
       month: 'OCTOBER',
-      to: '/people/elena/meds',
+      to: result.medicationId || newMed ? '/people/elena/meds' : '/people/elena/documents',
     }
     patch((s) => ({
       documents: [doc, ...s.documents.filter((x) => x.title !== doc.title)],
-      medications: s.medications.map((m) =>
+      reminders: [...s.reminders, ...newReminders],
+      medications: [...s.medications.filter((m) => m.id !== newMed?.id), ...(newMed ? [newMed] : [])].map((m) =>
         m.id === result.medicationId
           ? {
               ...m,
@@ -271,8 +297,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       ),
       review: null,
     }))
-    return true
-  }, [state.review, patch, showToast])
+    return { remindersAdded: newReminders.length, toMeds: !!(result.medicationId || newMed) }
+  }, [state.review, state.reminders, patch, showToast])
 
   const cancelReview = useCallback(() => patch(() => ({ review: null })), [patch])
 

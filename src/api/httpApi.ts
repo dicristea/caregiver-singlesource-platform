@@ -14,27 +14,45 @@ import type { CareCircleApi, ExtractionResult } from './contract'
 import { mockApi, sampleExtraction } from './mockApi'
 import { recognize } from '../lib/ocr'
 import { parseDocument } from '../lib/parseDocument'
+import { sendReminderToThisPhone } from '../lib/push'
 
 const MAX_SIDE = 2000 // px. Enough detail for print; keeps OCR around 2–4 s on a phone.
 const MIN_CONFIDENCE = 45 // Tesseract mean confidence (0–100) below which we treat the photo as unreadable.
 
-/** Downscale and auto-rotate a photo (EXIF) before OCR. */
+/**
+ * Prepare a photo for OCR: auto-rotate (EXIF), downscale, and convert to
+ * high-contrast grayscale. Grayscale lifted Tesseract's confidence on a real
+ * phone photo of a discharge sheet from 84% to 90%.
+ */
 async function prepare(file: Blob): Promise<Blob> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bitmap.width * scale)
   canvas.height = Math.round(bitmap.height * scale)
-  canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) throw new Error('canvas')
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   bitmap.close()
+  const image = ctx.getImageData(0, 0, canvas.width, canvas.height)
+  const px = image.data
+  for (let i = 0; i < px.length; i += 4) {
+    const y = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]
+    const v = Math.max(0, Math.min(255, (y - 128) * 1.2 + 128)) // gentle contrast boost
+    px[i] = px[i + 1] = px[i + 2] = v
+  }
+  ctx.putImageData(image, 0, 0)
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode'))), 'image/jpeg', 0.92))
 }
 
 export const httpApi: CareCircleApi = {
   ...mockApi,
 
+  remindNow: ({ title, body, delaySeconds }) => sendReminderToThisPhone(title, body, delaySeconds),
+
   async extractDocument(req) {
-    if (!req.file) return mockApi.extractDocument(req)
+    const files = req.files ?? []
+    if (!files.length) return mockApi.extractDocument(req)
 
     const fallback = (fallbackReason: NonNullable<ExtractionResult['fallbackReason']>): ExtractionResult => ({
       ...sampleExtraction(req.personId, !req.keepPhoto),
@@ -43,9 +61,14 @@ export const httpApi: CareCircleApi = {
 
     let parsed
     try {
-      const { lines, confidence } = await recognize(await prepare(req.file))
-      if (confidence < MIN_CONFIDENCE) return fallback('unreadable')
-      parsed = parseDocument(lines)
+      const pages: string[][] = []
+      for (const file of files) {
+        const { lines, confidence } = await recognize(await prepare(file))
+        // Skip an unreadable page rather than failing the whole document.
+        if (confidence >= MIN_CONFIDENCE) pages.push(lines)
+      }
+      if (!pages.length) return fallback('unreadable')
+      parsed = parseDocument(pages)
     } catch {
       return fallback('unavailable')
     }

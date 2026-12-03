@@ -1,12 +1,15 @@
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
-import { AlertTriangle, Bell, ChevronRight, Folder, Key, Lock, Phone, Plus, Receipt, Route, Share, Watch } from 'lucide-react'
+import { AlertTriangle, Bell, BellRing, ChevronRight, Folder, Key, Lock, Phone, Plus, Receipt, Route, Share, Watch } from 'lucide-react'
 import { NavBar, Page } from '../components/layout/layout'
 import { MedCard, PersonCard, PersonHeader } from '../components/domain/domain'
 import { Avatar, Banner, Button, Card, Chip, IconTile, KeyValue, ListRow, Progress, SegmentedControl, Toggle } from '../components/ui/primitives'
 import { careTeam, people } from '../data/demo'
+import { api } from '../api'
+import { canReceivePush } from '../lib/push'
 import type { PersonId } from '../api'
 import type { Reminder } from '../data/types'
 import { useStore } from '../state/AppStore'
+import { useState } from 'react'
 
 type Tab = 'overview' | 'meds' | 'notes' | 'reminders'
 const tabs: Array<{ value: Tab; label: string }> = [
@@ -176,8 +179,32 @@ function Notes() {
 }
 
 function Reminders() {
-  const { reminders, setReminderEnabled, showToast } = useStore()
+  const { reminders, setReminderEnabled, showToast, showPush } = useStore()
   const mine = reminders.filter((r) => r.personId === 'elena')
+  const [sending, setSending] = useState<string | null>(null)
+  // The reminder to try first: the newest one added from a document, else the thyroid pill.
+  const featured = [...mine].reverse().find((r) => r.id.startsWith('r-doc-')) ?? mine.find((r) => r.id === 'r-levo') ?? mine[0]
+
+  const remindNow = async (r: Reminder, delaySeconds = 0) => {
+    if (sending) return
+    setSending(r.id)
+    const title = `Elena · ${r.title}`
+    // Only promise a delayed lock-screen notification where real push can deliver it.
+    const delay = canReceivePush() ? delaySeconds : 0
+    if (delay) showToast({ text: `Sending in ${delay} seconds. Lock your phone.` })
+    let res: Awaited<ReturnType<typeof api.remindNow>>
+    try {
+      res = await api.remindNow({ title, body: r.note, delaySeconds: delay })
+    } catch {
+      res = { via: 'preview' }
+    } finally {
+      setSending(null)
+    }
+    if (res.via === 'preview') {
+      showPush({ title, body: r.note })
+      if (res.note) window.setTimeout(() => showToast({ text: res.note! }), 600)
+    } else if (!delay) showToast({ text: res.via === 'push' ? 'Reminder sent to this phone' : 'Reminder shown on this phone' })
+  }
   const group = (label: string, list: Reminder[]) => (
     <section className="stack-8">
       <p className="t-section">{label}</p>
@@ -196,6 +223,9 @@ function Reminders() {
                 </span>
               )}
             </span>
+            <button type="button" className="remind-now" aria-label={`Remind now: ${r.title}`} disabled={!!sending} onClick={() => void remindNow(r)}>
+              <BellRing size={16} strokeWidth={2} />
+            </button>
             <Toggle label={`${r.title} reminder`} checked={r.enabled} onChange={(v) => setReminderEnabled(r.id, v)} />
           </div>
         ))}
@@ -211,6 +241,25 @@ function Reminders() {
           New reminder
         </Button>
       </div>
+      {featured && (
+        <Card shadow gap={10}>
+          <span className="t-section">Try it on this phone</span>
+          <span className="stack-2">
+            <span className="list-row__title">
+              {featured.time} · {featured.title}
+            </span>
+            <span className="list-row__sub">{featured.note}</span>
+          </span>
+          <div className="btn-row">
+            <Button icon={BellRing} onClick={() => void remindNow(featured)} disabled={!!sending}>
+              Remind now
+            </Button>
+            <Button variant="outline" onClick={() => void remindNow(featured, 10)} disabled={!!sending}>
+              In 10 s
+            </Button>
+          </div>
+        </Card>
+      )}
       {group('Daily meds', daily)}
       {group('Refills', mine.filter((r) => r.group === 'refill'))}
       {group('Visits & follow-ups', mine.filter((r) => r.group === 'visit'))}

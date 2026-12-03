@@ -49,8 +49,9 @@ export function ReviewDetails() {
     const saved = await finishReview()
     setSaving(false)
     if (!saved) return
-    navigate('/people/elena/meds', { replace: true })
-    showToast({ text: 'Saved to Elena’s meds' })
+    const { toMeds, remindersAdded: reminders } = saved
+    navigate(reminders ? '/people/elena/reminders' : toMeds ? '/people/elena/meds' : '/people/elena/documents', { replace: true })
+    showToast({ text: reminders ? `Saved · ${reminders} reminder${reminders === 1 ? '' : 's'} added for Elena` : toMeds ? 'Saved to Elena’s meds' : 'Saved to Elena’s documents' })
   }
 
   const cancel = () => {
