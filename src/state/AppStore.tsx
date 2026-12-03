@@ -250,9 +250,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     const doc: DocRecord = {
       id: result.documentId,
       personId: result.personId,
-      kind: result.source === 'ai' ? docKind(result.documentType) : 'Rx',
-      title: result.source === 'ai' ? result.title : 'Levothyroxine handout',
-      meta: result.source === 'ai' ? `${result.typeLabel} · today · by Ana` : 'Prescription · Oct 13 · by Ana',
+      kind: result.source === 'ocr' ? docKind(result.documentType) : 'Rx',
+      title: result.source === 'ocr' ? result.title : 'Levothyroxine handout',
+      meta: result.source === 'ocr' ? `${result.typeLabel} · today · by Ana` : 'Prescription · Oct 13 · by Ana',
       outcome,
       outcomeTone: 'green',
       month: 'OCTOBER',

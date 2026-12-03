@@ -11,7 +11,6 @@ import { UpdateReminderSheet } from './UpdateReminderSheet'
 import './review.css'
 
 const fallbackNote: Record<NonNullable<ExtractionResult['fallbackReason']>, string> = {
-  not_configured: 'Demo mode: reading is not switched on here, so these details come from the sample handout.',
   unreadable: 'We couldn’t read that page clearly, so these details come from the sample handout. Try again in good light with the whole page in the frame.',
   unavailable: 'Reading is unavailable right now, so these details come from the sample handout.',
 }
@@ -69,7 +68,7 @@ export function ReviewDetails() {
 
       <Card shadow padding="16px" gap={0}>
         <div className="row-14">
-          {result.source === 'ai' ? (
+          {result.source === 'ocr' ? (
             <IconTile icon={FileText} size={54} />
           ) : (
             <img className="review__thumb" src="/sample/levothyroxine-handout.png" alt="" />
@@ -89,7 +88,7 @@ export function ReviewDetails() {
       {result.photoDeleted && (
         <span className="row-8" style={{ fontSize: 13, color: 'var(--muted)', gap: 6, marginTop: -4 }}>
           <Lock size={13} strokeWidth={2.2} color="var(--green)" />
-          Photo deleted after reading. Only the details below are kept.
+          {result.source === 'ocr' ? 'Read on this phone. The photo was never uploaded.' : 'Photo deleted after reading. Only the details below are kept.'}
         </span>
       )}
       {result.fallbackReason && (

@@ -5,7 +5,7 @@
 ### One place for everyone you care for.
 CareCircle is the one source of truth for people navigating care for the people they love: a one-stop shop for the prescriptions, bills, appointments and follow-ups that pile up after every visit. Snap a document, check what it read, and the reminders and next steps are set up for you. Less time on paperwork, more time together.
 
-The UI is built and deployed on synthetic data. Photos are read by Claude through a Vercel Function (`api/extract.ts`). The remaining backend work is tracked in the [Product roadmap](#product-roadmap) and [Backend hand-off](#backend-hand-off).
+The UI is built and deployed on synthetic data. Photos are read on the phone with open-source OCR (Tesseract.js), so the whole demo runs from the Vercel app with no server and no API keys. The remaining backend work is tracked in the [Product roadmap](#product-roadmap) and [Backend hand-off](#backend-hand-off).
 
 - **Live app:** `https://carecircle-caregiverplatform.vercel.app` (see [Testing on Vercel](#testing-on-vercel-no-vercel-account-needed))
 - **Design source:** [CareCircle Figma](https://www.figma.com/design/UNy0iGfSEzyws5eKAVXxOD/CareCircle--iPhone-Mockup).
@@ -25,7 +25,7 @@ The UI is built and deployed on synthetic data. Photos are read by Claude throug
 | ✅ | Today, Circle, Elena (Overview / Meds / Notes / Reminders), Documents, Settings, reminder channels | Diana | |
 | ✅ | Sample pharmacy handout, 2 pages, watermarked | Diana | `public/sample/` |
 | ✅ | Typed API contract and in-browser mock | Diana | `src/api/contract.ts` |
-| ✅ | **Real document extraction** (`extractDocument`): photo or PDF → structured details with page numbers, read by Claude | Diana | `api/extract.ts` + `src/api/httpApi.ts`. The image is never stored. Falls back to the sample with a note if reading fails |
+| ✅ | **Real document extraction** (`extractDocument`): photo → structured details with page numbers, read on the phone | Diana | Tesseract.js OCR (`src/lib/ocr.ts`) + rules (`src/lib/parseDocument.ts`). The photo is never uploaded. Falls back to the sample with a note if a photo can't be read |
 | ✅ | Task API prototype (Python/FastAPI): people, tasks, draft-and-approve | Yu-Jye | Separate repo `BodyHealth-Studio/bodyhealth-backend`; not connected to the app |
 | 🟡 | **Reminder delivery**: push at the scheduled time (Web Push → `public/sw.js`), plus text and email | Backend Eng | Push is the default channel |
 | 🟡 | **Persist data**: reviewed documents, reminders, privacy settings, notification preferences | Backend Eng | `saveReview`, `updateReminder`, `savePrivacySettings`, `saveNotificationPrefs` |
@@ -37,7 +37,7 @@ The UI is built and deployed on synthetic data. Photos are read by Claude throug
 
 ### The sample document
 
-`public/sample/levothyroxine-handout.png` (page 1) and `levothyroxine-handout-p2.png` (page 2) are a **synthetic** pharmacy handout for Elena from a fictional pharmacy, watermarked *SAMPLE · FOR DEMONSTRATION ONLY*. "Try a sample document" scans it in the app. For a live demo, print page 1 and photograph it with "Scan Elena's document." "Try a sample document" returns the sample details instantly (no network). A real photo or PDF is read by Claude. If reading is off or fails, the app shows the sample details with a note saying why.
+`public/sample/levothyroxine-handout.png` (page 1) and `levothyroxine-handout-p2.png` (page 2) are a **synthetic** pharmacy handout for Elena from a fictional pharmacy, watermarked *SAMPLE · FOR DEMONSTRATION ONLY*. "Try a sample document" scans it in the app. For a live demo, print page 1 and photograph it with "Scan Elena's document." "Try a sample document" returns the sample details instantly (no network). A real photo is read on the phone (about 2–4 seconds after the engine loads). If a photo can't be read, the app shows the sample details with a note saying why. Photograph in good light with the whole page in the frame.
 
 ---
 
@@ -54,11 +54,11 @@ On a phone, open the URL in Safari → **Share → Add to Home Screen**. The app
 
 To reset the story: **Settings → Reset demo**.
 
-### Turning on real extraction
+### How reading works
 
-`api/extract.ts` needs one secret: **`ANTHROPIC_API_KEY`** (from console.anthropic.com). Add it in Vercel → Project → Settings → Environment Variables (Production and Preview), then redeploy. Without it the endpoint returns 503 and the app stays in demo mode. It uses `claude-opus-5-5` at low effort, so a page takes about 10 seconds and costs a few cents.
-
-`npm run dev` has no `/api` routes, so local runs fall back to demo mode. To test extraction locally, use `npx vercel dev` with the key in `.env.local`.
+1. `src/lib/ocr.ts` runs **Tesseract.js** (open source, Apache 2.0) in a Web Worker on the phone. Its engine and English model (about 7 MB in total, downloaded once and cached) are copied from `node_modules` into `public/tesseract/` by `scripts/copy-tesseract.mjs` before every `dev` and `build`, so the app serves them itself.
+2. `src/lib/parseDocument.ts` splits the text at the document's ALL-CAPS section headings and maps them to details (how to take, avoid, warning signs, side effects, storage, dose, refills, prescriber). Every detail uses the document's own words; nothing is generated.
+3. It works best on the sample handout's layout. Other documents get plainer cards.
 
 ## Testing on Vercel (no Vercel account needed)
 
@@ -89,12 +89,12 @@ The free plan has a single owner, so ask Diana for these:
 **React + TypeScript + Vite.** No CSS framework: design tokens are CSS variables copied from Figma (`src/styles/tokens.css`), and every UI element is a reusable React component. Icons come from `lucide-react`, routing from `react-router-dom`. UI conventions are in [CLAUDE.md](CLAUDE.md).
 
 ```
-api/
-  extract.ts           ← Vercel Function: photo → Claude → structured details
+scripts/
+  copy-tesseract.mjs   ← serves the open-source OCR engine from this app
 src/
   api/
     contract.ts        ← THE backend contract (types + CareCircleApi interface)
-    httpApi.ts         ← what the app uses: real extraction + on-device storage
+    httpApi.ts         ← what the app uses: on-device OCR + on-device storage
     mockApi.ts         ← in-browser mock (sample details, events in localStorage)
     index.ts           ← one line chooses the implementation
   components/
@@ -107,6 +107,8 @@ src/
   state/AppStore.tsx   ← app state (React context), persisted to localStorage for the demo
   data/demo.ts         ← Ana / Elena / Luca demo profiles (copied from Figma)
   lib/notify.ts        ← on-device notifications
+  lib/ocr.ts           ← Tesseract.js OCR on the phone
+  lib/parseDocument.ts ← OCR text → review details (rules)
 public/
   sample/              ← sample pharmacy handout (2 pages)
   sw.js                ← service worker (notifications; the real Web Push handler goes here)
@@ -138,7 +140,7 @@ The UI talks to exactly one object that implements `CareCircleApi` in **`src/api
 
 ### Priorities, in order
 
-1. ~~**Real extraction**~~ Done: `api/extract.ts` (Claude vision, structured outputs).
+1. ~~**Real extraction**~~ Done on the phone: Tesseract.js + rules. A server-side reader (e.g. Zoe's RapidOCR backend) is the path for documents beyond the handout.
 2. **A reminder that actually fires** at its time as a push notification (Web Push from a server → `public/sw.js` `push` handler).
 3. **Event logging** for the experiment readout.
 

@@ -4,6 +4,7 @@ import { Check, Image as ImageIcon, Lock, Sparkles, X, Zap } from 'lucide-react'
 import { Page } from '../../components/layout/layout'
 import { api } from '../../api'
 import { useStore } from '../../state/AppStore'
+import { warmUpOcr } from '../../lib/ocr'
 import './scanner.css'
 
 const SAMPLE_DOC = { id: 'sample-levothyroxine', src: '/sample/levothyroxine-handout.png' }
@@ -29,6 +30,11 @@ export function Scanner() {
   useEffect(() => {
     if (frozen) return () => URL.revokeObjectURL(frozen)
   }, [frozen])
+
+  // Load the on-device OCR engine while the user lines up the page.
+  useEffect(() => {
+    if (!sample) warmUpOcr()
+  }, [sample])
 
   // Start the rear camera for real documents.
   useEffect(() => {
@@ -155,7 +161,7 @@ export function Scanner() {
         </div>
 
         <input ref={captureInput} type="file" accept="image/*" capture="environment" hidden onChange={onFile} />
-        <input ref={libraryInput} type="file" accept="image/*,application/pdf" hidden onChange={onFile} />
+        <input ref={libraryInput} type="file" accept="image/*" hidden onChange={onFile} />
       </div>
     </Page>
   )
