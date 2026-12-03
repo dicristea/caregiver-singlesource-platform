@@ -1,28 +1,25 @@
 import { useNavigate } from 'react-router-dom'
 import { Heart, Route, Sparkles } from 'lucide-react'
-import { Page } from '../components/layout/layout'
+import { Page, SettingsButton } from '../components/layout/layout'
 import { AlertCard, ReminderRow } from '../components/domain/domain'
-import { Avatar, Button, Card, ScreenHeader } from '../components/ui/primitives'
+import { Button, Card, ScreenHeader } from '../components/ui/primitives'
 import { TODAY_LABEL } from '../data/demo'
 import { useStore } from '../state/AppStore'
 
 /** 01 — Today: what is due, across everyone. */
 export function Today() {
   const navigate = useNavigate()
-  const { reminders, toggleReminderDone, showToast, medications } = useStore()
+  const { reminders, toggleReminderDone, showToast, pendingReview } = useStore()
   const today = reminders.filter((r) => r.onToday).sort((a, b) => a.minutes - b.minutes)
-  const handoutPending = medications.find((m) => m.id === 'm-levo')?.tags.some((t) => t.to?.startsWith('/scan'))
+  // The latest scan that hasn't been saved yet: Elena's thyroid handout at first, then whatever was scanned last.
+  const pendingCount = pendingReview?.details.filter((d) => d.critical).length ?? 0
 
   return (
     <Page gap={16}>
       <ScreenHeader
         eyebrow={TODAY_LABEL}
         title="Good morning, Ana"
-        right={
-          <button type="button" aria-label="Settings" onClick={() => navigate('/settings')} style={{ marginTop: 6 }}>
-            <Avatar initials="A" tone="green" size={40} />
-          </button>
-        }
+        right={<SettingsButton />}
       />
 
       <h2 className="t-h3">Needs attention</h2>
@@ -44,12 +41,21 @@ export function Today() {
           </>
         }
       />
-      {handoutPending && <AlertCard tint="mint" icon={Sparkles} iconColor="var(--green)" title="4 new details to review" subtitle="From Elena’s new pharmacy handout" onClick={() => navigate('/scan')} />}
+      {pendingReview && (
+        <AlertCard
+          tint="mint"
+          icon={Sparkles}
+          iconColor="var(--green)"
+          title={`${pendingCount} new ${pendingCount === 1 ? 'detail' : 'details'} to review`}
+          subtitle={`${pendingReview.title} · from Elena’s ${pendingReview.typeLabel.toLowerCase()}`}
+          onClick={() => navigate('/scan/review?pending=handout')}
+        />
+      )}
       <AlertCard tint="amber" icon={Route} iconColor="var(--amber)" title="Cardiology referral: no decision in 9 days" subtitle="Elena’s plan has it · Your next step is ready" onClick={() => navigate('/navigate/cases/cardiology')} />
 
       <div className="row-8" style={{ justifyContent: 'space-between' }}>
         <h2 className="t-h3">Today</h2>
-        <button type="button" style={{ fontSize: 14, fontWeight: 500, color: 'var(--green)' }} onClick={() => navigate('/people/elena/reminders')}>
+        <button type="button" style={{ fontSize: 14, fontWeight: 500, color: 'var(--green)' }} onClick={() => navigate('/circle?tab=reminders')}>
           See all
         </button>
       </div>

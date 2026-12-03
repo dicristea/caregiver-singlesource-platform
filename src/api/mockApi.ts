@@ -5,6 +5,7 @@
  * behavior here that the real backend won't have.
  */
 import type { AppEvent, CareCircleApi, ExtractionResult, ReminderChannel } from './contract'
+import { showSystemNotification } from '../lib/notify'
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const EVENTS_KEY = 'cc-events-v1'
@@ -69,7 +70,7 @@ export const mockApi: CareCircleApi = {
     // A real backend would: upload → OCR/vision model → structured details →
     // delete the image unless req.keepPhoto. The mock always returns the
     // sample handout so the demo story stays consistent.
-    await wait(req.file ? 2200 : 1600)
+    await wait(req.files?.length ? 2200 : 1600)
     return sampleExtraction(req.personId, !req.keepPhoto)
   },
   async saveReview() {
@@ -98,6 +99,9 @@ export const mockApi: CareCircleApi = {
       if (c === 'email') notes.push('Email needs the backend (e.g. an email provider).')
     }
     return { sent, notes }
+  },
+  async remindNow({ title, body }) {
+    return (await showSystemNotification(title, body)) ? { via: 'local' } : { via: 'preview', note: 'Notifications need the deployed app on your Home Screen.' }
   },
   async logEvent(event: AppEvent) {
     try {

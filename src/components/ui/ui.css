@@ -177,3 +177,16 @@ button.card { width: 100%; text-align: left; }
 
 /* ---------- Empty state ---------- */
 .empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 28px 20px; }
+
+/* Reminders tab: send a reminder to this phone now */
+.remind-now { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; color: var(--green); flex-shrink: 0; }
+.remind-now:disabled { opacity: 0.4; }
+
+/* Circle → Reminders: one collapsible section per person */
+.reminder-group { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border-radius: 14px; background: var(--lavender); text-align: left; }
+.reminder-group__name { flex: 1; font-size: 17px; font-weight: 700; color: var(--purple); }
+.reminder-group__count { min-width: 24px; padding: 2px 8px; border-radius: 12px; background: var(--purple); color: var(--surface); font-size: 13px; font-weight: 600; text-align: center; }
+.reminder-group__chevron { color: var(--purple); transition: transform 0.15s; }
+
+/* Settings button, top right of Today / Circle / Navigate */
+.settings-btn { width: 40px; height: 40px; margin-top: 6px; border-radius: 50%; background: var(--sand); color: var(--ink); display: grid; place-items: center; flex-shrink: 0; }

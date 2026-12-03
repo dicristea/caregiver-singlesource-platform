@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { BookOpen, Check, ChevronRight, CreditCard, Folder, Phone, Search, ShieldCheck } from 'lucide-react'
-import { Page } from '../components/layout/layout'
+import { Page, SettingsButton } from '../components/layout/layout'
 import { CaseCard } from '../components/domain/domain'
 import { Card, Chip, IconTile, ListRow, Progress, ScreenHeader, SegmentedControl } from '../components/ui/primitives'
 import { seedCases, seedClaims } from '../data/demo'
@@ -18,7 +18,7 @@ export function NavigateScreen() {
   const seg = segFromPath(pathname)
   return (
     <Page>
-      <ScreenHeader title="Navigate" subtitle="Costs, claims and coverage for everyone you care for" />
+      <ScreenHeader title="Navigate" subtitle="Costs, claims and coverage for everyone you care for" right={<SettingsButton />} />
       <SegmentedControl
         value={seg}
         onChange={(s) => navigate(s === 'costs' ? '/navigate' : `/navigate/${s}`, { replace: true })}

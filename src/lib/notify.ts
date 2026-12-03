@@ -28,7 +28,7 @@ export async function showSystemNotification(title: string, body: string): Promi
   try {
     const reg = await navigator.serviceWorker?.getRegistration()
     if (reg) {
-      await reg.showNotification(title, { body, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: 'carecircle-reminder' })
+      await reg.showNotification(title, { body, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: `carecircle-${Date.now()}` })
       return true
     }
     new Notification(title, { body, icon: '/icons/icon-192.png' })

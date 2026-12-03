@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { CalendarCheck, ChevronLeft, Compass, MessageSquare, Plus, Users } from 'lucide-react'
+import { CalendarCheck, ChevronLeft, Compass, MessageSquare, Plus, Settings, Users } from 'lucide-react'
 import { useStore } from '../../state/AppStore'
 
 /* ------------------------------------------------------------------ */
@@ -136,5 +136,17 @@ export function GlobalOverlays() {
         </div>
       )}
     </>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* SettingsButton — top right of the tab screens (Today, Circle, Navigate) */
+/* ------------------------------------------------------------------ */
+export function SettingsButton() {
+  const navigate = useNavigate()
+  return (
+    <button type="button" className="settings-btn" aria-label="Settings" onClick={() => navigate('/settings')}>
+      <Settings size={20} strokeWidth={2} />
+    </button>
   )
 }

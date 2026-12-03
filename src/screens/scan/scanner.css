@@ -1,7 +1,6 @@
 /* B3 — dark camera screen. Positions follow the Figma frame (393×852). */
 .scanner { position: absolute; inset: 0; color: #fff; }
 .scanner__feed { position: absolute; inset: 0; display: grid; place-items: center; background: #262421; overflow: hidden; }
-.scanner__video, .scanner__frozen { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .scanner__sample { position: absolute; top: 196px; left: 50%; width: 240px; height: 320px; margin-left: -120px; object-fit: cover; object-position: top; border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
 .scanner__placeholder { position: absolute; top: 196px; left: 50%; width: 240px; height: 320px; margin-left: -120px; border-radius: 6px; border: 1.5px dashed rgba(255, 255, 255, 0.25); display: grid; place-items: center; text-align: center; padding: 24px; font-size: 14px; color: rgba(255, 255, 255, 0.7); }
 .scanner__brackets { position: absolute; top: 176px; left: 50%; margin-left: -140px; }
@@ -24,7 +23,10 @@
 .scanner__shutter span { width: 62px; height: 62px; border-radius: 50%; background: #fff; transition: transform 0.1s; }
 .scanner__shutter:active span { transform: scale(0.92); }
 .scanner__shutter:disabled { opacity: 0.6; }
-.scanner__done { width: 48px; text-align: center; font-size: 16px; font-weight: 600; color: rgba(255, 255, 255, 0.4); }
+.scanner__done { min-width: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 16px; font-weight: 600; color: rgba(255, 255, 255, 0.4); }
+.scanner__done--on { color: #fff; }
+.scanner__count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--green); font-size: 12px; line-height: 20px; text-align: center; }
+.scanner__found--hint { background: rgba(0, 0, 0, 0.55); }
 
 @media (max-width: 500px) {
   .scanner__found { top: calc(50% + 126px); }

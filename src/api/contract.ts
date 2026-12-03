@@ -57,8 +57,8 @@ export interface ExtractedDetail {
 
 export interface ExtractRequest {
   personId: PersonId
-  /** A real photo from the camera or photo library. */
-  file?: Blob
+  /** Real photos from the camera or photo library, one per page, in order. */
+  files?: Blob[]
   /** Or the id of a bundled sample document (see /public/sample). */
   sampleId?: string
   /** Privacy B default is false: delete the image right after extraction. */
@@ -75,11 +75,15 @@ export interface ExtractionResult {
   pageCount: number
   /** Medication this document is about, if any (links details to the med card). */
   medicationId?: string
+  /** A medication the document names that isn't on the person's list yet (e.g. a new prescription). */
+  medicationName?: string
   details: ExtractedDetail[]
   /** True if the image was deleted after reading. */
   photoDeleted: boolean
-  /** 'mock' until the real extraction backend is connected. */
-  source: 'mock' | 'ai'
+  /** 'ocr' when the photo was read on the phone; 'mock' for the bundled sample or a fallback. */
+  source: 'mock' | 'ocr'
+  /** Why a real photo fell back to the sample details (shown on the Review screen). */
+  fallbackReason?: 'unreadable' | 'unavailable'
 }
 
 export interface SaveReviewRequest {
@@ -156,4 +160,9 @@ export interface CareCircleApi {
   /** Send a test reminder on the chosen channels; returns which ones went out. */
   sendTestReminder(channels: ReminderChannel[]): Promise<{ sent: ReminderChannel[]; notes: string[] }>
   logEvent(event: AppEvent): Promise<void>
+  /**
+   * Send a reminder to this phone now (or after a few seconds, so you can lock it).
+   * 'push' = real Web Push; 'local' = shown by the page; 'preview' = in-app banner only.
+   */
+  remindNow(req: { title: string; body: string; delaySeconds?: number }): Promise<{ via: 'push' | 'local' | 'preview'; note?: string }>
 }

@@ -85,7 +85,7 @@ export const seedMedications: Medication[] = [
     rules: [],
     tags: [
       { label: 'Refill in 6 days', tone: 'amber', icon: 'clock' },
-      { label: '4 new details to review', tone: 'green', icon: 'sparkle', to: '/scan' },
+      { label: '3 new details to review', tone: 'green', icon: 'sparkle', to: '/scan/review?pending=levo' },
     ],
   },
   {
