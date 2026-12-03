@@ -11,14 +11,17 @@ export function PrivacySetup() {
   const { privacy, savePrivacy } = useStore()
   const navigate = useNavigate()
   const [draft, setDraft] = useState(privacy)
+  const [saving, setSaving] = useState(false)
 
   const save = async () => {
-    await savePrivacy({ ...draft, configured: true })
-    navigate('/scan/choose', { replace: true })
+    setSaving(true)
+    const saved = await savePrivacy({ ...draft, configured: true })
+    setSaving(false)
+    if (saved) navigate('/scan/choose', { replace: true })
   }
 
   return (
-    <Page tabs={false} gap={12} footer={<Button size="lg" full onClick={save}>Save and continue</Button>}>
+    <Page tabs={false} gap={12} footer={<Button size="lg" full disabled={saving} onClick={save}>Save and continue</Button>}>
       <NavBar back="Cancel" muted title="Before you scan" backTo="/" />
       <div className="stack-8" style={{ paddingTop: 4 }}>
         <IconTile icon={ShieldCheck} tone="solidGreen" size={48} radius={14} iconSize={26} />

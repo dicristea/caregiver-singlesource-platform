@@ -76,7 +76,7 @@ interface Store extends PersistedState {
   setReminderStatus: (id: string, status: ReminderStatus) => void
   toggleReminderDone: (id: string) => void
   setReminderEnabled: (id: string, enabled: boolean) => void
-  savePrivacy: (p: PrivacySettings) => Promise<void>
+  savePrivacy: (p: PrivacySettings) => Promise<boolean>
   saveNotif: (n: NotificationPrefs) => Promise<void>
 
   startReview: (result: ExtractionResult, real: boolean) => void
@@ -84,7 +84,7 @@ interface Store extends PersistedState {
   editDetail: (detailId: string, text: string) => void
   applyReminderUpdate: (detailId: string, escalateToLuca: boolean) => Promise<void>
   addDraftReminder: (detailId: string) => void
-  finishReview: () => Promise<void>
+  finishReview: () => Promise<boolean>
   cancelReview: () => void
   resetDemo: () => void
 }
@@ -98,6 +98,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [addOpen, setAddOpen] = useState(false)
   const toastTimer = useRef<number | undefined>(undefined)
   const pushTimer = useRef<number | undefined>(undefined)
+  const opened = useRef(false)
 
   useEffect(() => {
     try {
@@ -120,8 +121,18 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const track = useCallback((name: EventName, props?: Record<string, string | number | boolean>) => {
-    void api.logEvent({ name, props, at: new Date().toISOString() })
+    // Event logging must never break the app; drop failures quietly.
+    void api.logEvent({ name, props, at: new Date().toISOString() }).catch(() => {
+      console.warn('CareCircle could not record an experiment event.')
+    })
   }, [])
+
+  // app_opened is part of the contract's EventName; send it once per load.
+  useEffect(() => {
+    if (opened.current) return
+    opened.current = true
+    track('app_opened')
+  }, [track])
 
   const patch = useCallback((fn: (s: PersistedState) => Partial<PersistedState>) => setState((s) => ({ ...s, ...fn(s) })), [])
 
@@ -153,11 +164,17 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   const savePrivacy = useCallback(
     async (p: PrivacySettings) => {
+      try {
+        await api.savePrivacySettings(p)
+      } catch {
+        showToast({ text: 'Couldn’t save privacy settings. Try again.' })
+        return false
+      }
       patch(() => ({ privacy: p }))
-      await api.savePrivacySettings(p)
       track('privacy_saved', { sharedWithLuca: p.sharedWithLuca, sharedWithFutureInvitees: p.sharedWithFutureInvitees, keepPhoto: p.keepPhoto })
+      return true
     },
-    [patch, track],
+    [patch, showToast, track],
   )
 
   const saveNotif = useCallback(
@@ -219,9 +236,14 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   const finishReview = useCallback(async () => {
     const review = state.review
-    if (!review) return
+    if (!review) return false
     const { result, kept, edits } = review
-    await api.saveReview({ documentId: result.documentId, personId: result.personId, keptDetailIds: kept, edits })
+    try {
+      await api.saveReview({ documentId: result.documentId, personId: result.personId, keptDetailIds: kept, edits })
+    } catch {
+      showToast({ text: 'Couldn’t save your review. Try again.' })
+      return false
+    }
     const keptDetails = result.details.filter((d) => kept.includes(d.id))
     const newRules = keptDetails.flatMap((d) => (edits[d.id] ? [edits[d.id]] : (d.pinAs ?? [])))
     const outcome = [newRules.length ? `${newRules.length} rule${newRules.length === 1 ? '' : 's'} pinned` : null, review.reminderUpdated ? 'reminder updated' : null].filter(Boolean).join(' · ') || 'Saved for reference'
@@ -249,7 +271,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       ),
       review: null,
     }))
-  }, [state.review, patch])
+    return true
+  }, [state.review, patch, showToast])
 
   const cancelReview = useCallback(() => patch(() => ({ review: null })), [patch])
 

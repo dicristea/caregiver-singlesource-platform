@@ -23,6 +23,12 @@ export function Scanner() {
   const [camera, setCamera] = useState<'starting' | 'live' | 'unavailable'>(() => (sample || !navigator.mediaDevices ? 'unavailable' : 'starting'))
   const [phase, setPhase] = useState<Phase>('aiming')
   const [frozen, setFrozen] = useState<string | null>(null)
+  const [scanError, setScanError] = useState(false)
+
+  // Privacy default: drop our copy of the photo when it is replaced or the scanner closes.
+  useEffect(() => {
+    if (frozen) return () => URL.revokeObjectURL(frozen)
+  }, [frozen])
 
   // Start the rear camera for real documents.
   useEffect(() => {
@@ -48,13 +54,18 @@ export function Scanner() {
 
   const extract = async (file?: Blob) => {
     setPhase('reading')
+    setScanError(false)
     track('document_captured', { real: !sample, keepPhoto: privacy.keepPhoto })
-    const result = await api.extractDocument({ personId: 'elena', file, sampleId: sample ? SAMPLE_DOC.id : undefined, keepPhoto: privacy.keepPhoto })
-    // Privacy default: drop our only copy of the photo once the details are read.
-    if (!privacy.keepPhoto && frozen) URL.revokeObjectURL(frozen)
-    streamRef.current?.getTracks().forEach((t) => t.stop())
-    startReview(result, !sample)
-    navigate('/scan/review', { replace: true })
+    try {
+      const result = await api.extractDocument({ personId: 'elena', file, sampleId: sample ? SAMPLE_DOC.id : undefined, keepPhoto: privacy.keepPhoto })
+      streamRef.current?.getTracks().forEach((t) => t.stop())
+      startReview(result, !sample)
+      navigate('/scan/review', { replace: true })
+    } catch {
+      setFrozen(null)
+      setPhase('aiming')
+      setScanError(true)
+    }
   }
 
   const shutter = () => {
@@ -75,6 +86,8 @@ export function Scanner() {
 
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
+    // Clear the input so picking the same photo again still fires onChange.
+    e.target.value = ''
     if (!file) return
     setFrozen(URL.createObjectURL(file))
     void extract(file)
@@ -101,7 +114,7 @@ export function Scanner() {
 
         <div className="scanner__top">
           <div className="scanner__bar">
-            <button type="button" className="scanner__round" aria-label="Close scanner" onClick={() => navigate(-1)}>
+            <button type="button" className="scanner__round" aria-label="Close scanner" disabled={phase === 'reading'} onClick={() => navigate(-1)}>
               <X size={18} strokeWidth={2.2} />
             </button>
             <span className="scanner__title">Scanning for Elena</span>
@@ -112,7 +125,9 @@ export function Scanner() {
           <span className="scanner__pill">Fit the whole page inside the frame</span>
         </div>
 
-        {phase === 'aiming' ? (
+        {scanError ? (
+          <span className="scanner__found" role="alert">Couldn’t read that page. Try again in good light.</span>
+        ) : phase === 'aiming' ? (
           <span className="scanner__found">
             <Check size={14} strokeWidth={2.6} />
             {sample || camera === 'live' ? 'Page found · hold still' : 'Ready when you are'}

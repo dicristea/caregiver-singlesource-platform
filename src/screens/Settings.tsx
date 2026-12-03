@@ -82,6 +82,7 @@ export function PrivacySettingsScreen() {
   const { privacy, savePrivacy, showToast } = useStore()
   const navigate = useNavigate()
   const [draft, setDraft] = useState(privacy)
+  const [saving, setSaving] = useState(false)
   return (
     <Page
       tabs={false}
@@ -90,8 +91,12 @@ export function PrivacySettingsScreen() {
         <Button
           size="lg"
           full
+          disabled={saving}
           onClick={async () => {
-            await savePrivacy({ ...draft, configured: true })
+            setSaving(true)
+            const saved = await savePrivacy({ ...draft, configured: true })
+            setSaving(false)
+            if (!saved) return
             showToast({ text: 'Privacy settings saved' })
             navigate(-1)
           }}

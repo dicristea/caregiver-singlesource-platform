@@ -29,6 +29,7 @@ export function ReviewDetails() {
   const { review, toggleKeep, finishReview, cancelReview, showToast } = store
   const [sheetFor, setSheetFor] = useState<string | null>(null)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   if (!review) return <Navigate to="/" replace />
   const { result, kept, edits, reminderUpdated, addedReminders } = review
@@ -41,14 +42,20 @@ export function ReviewDetails() {
     if (!wasKept) showToast({ text: `Added to ${result.title.split(' ')[0]}`, actionLabel: 'Undo', onAction: () => toggleKeep(d.id) })
   }
 
-  // Navigate first: once the review is cleared this screen would redirect to Today.
+  // Wait for the save so a failure keeps the review open. finishReview clears the
+  // review and returns synchronously, so navigate runs before this screen re-renders.
   const done = async () => {
+    if (saving) return
+    setSaving(true)
+    const saved = await finishReview()
+    setSaving(false)
+    if (!saved) return
     navigate('/people/elena/meds', { replace: true })
-    await finishReview()
     showToast({ text: 'Saved to Elena’s meds' })
   }
 
   const cancel = () => {
+    if (saving) return
     navigate('/', { replace: true })
     cancelReview()
   }
@@ -58,7 +65,7 @@ export function ReviewDetails() {
       tabs={false}
       overlay={sheetFor && <UpdateReminderSheet detailId={sheetFor} onClose={() => setSheetFor(null)} />}
     >
-      <NavBar back="Cancel" muted onBack={cancel} title="Review details" right={<button type="button" onClick={done}>Done</button>} />
+      <NavBar back="Cancel" muted onBack={cancel} title="Review details" right={<button type="button" disabled={saving} onClick={done}>Done</button>} />
 
       <Card shadow padding="16px" gap={0}>
         <div className="row-14">
