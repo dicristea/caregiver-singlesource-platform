@@ -1,8 +1,8 @@
 # CareCircle: technical & backend handoff
 
-[Overview](../README.md) · **Technical & backend handoff**
+For developers: how to run, test and extend CareCircle. The product overview is in the [README](README.md).
 
-React + TypeScript + Vite, deployed on Vercel (Hobby). The whole demo runs in the browser plus one small Vercel Function for push. Working rules for people and AI assistants are in [CLAUDE.md](../CLAUDE.md).
+React + TypeScript + Vite, deployed on Vercel (Hobby). The whole demo runs in the browser plus one small Vercel Function for push. Working rules for people and AI assistants are in [CLAUDE.md](CLAUDE.md).
 
 ## Run it
 
