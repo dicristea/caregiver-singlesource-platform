@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Check, Plus } from 'lucide-react'
-import { Page } from '../components/layout/layout'
+import { Page, SettingsButton } from '../components/layout/layout'
 import { PersonCard, PersonTag } from '../components/domain/domain'
 import { Button, Card, IconTile, ListRow, ScreenHeader, SegmentedControl } from '../components/ui/primitives'
 import { circleOrder, people } from '../data/demo'
@@ -16,7 +16,7 @@ export function Circle() {
 
   return (
     <Page gap={16}>
-      <ScreenHeader title="Your Circle" subtitle="You and 2 people you care for · Luca helps" />
+      <ScreenHeader title="Your Circle" subtitle="You and 2 people you care for · Luca helps" right={<SettingsButton />} />
       <SegmentedControl
         large
         value={tab}

@@ -1,8 +1,8 @@
 import { useNavigate } from 'react-router-dom'
 import { Heart, Route, Sparkles } from 'lucide-react'
-import { Page } from '../components/layout/layout'
+import { Page, SettingsButton } from '../components/layout/layout'
 import { AlertCard, ReminderRow } from '../components/domain/domain'
-import { Avatar, Button, Card, ScreenHeader } from '../components/ui/primitives'
+import { Button, Card, ScreenHeader } from '../components/ui/primitives'
 import { TODAY_LABEL } from '../data/demo'
 import { useStore } from '../state/AppStore'
 
@@ -18,11 +18,7 @@ export function Today() {
       <ScreenHeader
         eyebrow={TODAY_LABEL}
         title="Good morning, Ana"
-        right={
-          <button type="button" aria-label="Settings" onClick={() => navigate('/settings')} style={{ marginTop: 6 }}>
-            <Avatar initials="A" tone="green" size={40} />
-          </button>
-        }
+        right={<SettingsButton />}
       />
 
       <h2 className="t-h3">Needs attention</h2>

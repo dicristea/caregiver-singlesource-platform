@@ -181,3 +181,6 @@ button.card { width: 100%; text-align: left; }
 /* Reminders tab: send a reminder to this phone now */
 .remind-now { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; color: var(--green); flex-shrink: 0; }
 .remind-now:disabled { opacity: 0.4; }
+
+/* Settings button, top right of Today / Circle / Navigate */
+.settings-btn { width: 40px; height: 40px; margin-top: 6px; border-radius: 50%; background: var(--sand); color: var(--ink); display: grid; place-items: center; flex-shrink: 0; }
