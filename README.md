@@ -1,6 +1,6 @@
 # CareCircle
 
-**One place for everyone you care for.** CareCircle helps the adult who's caring for a parent (and often a kid too) turn hospital and pharmacy paperwork into what actually needs to happen. Snap the pages, check what it read, and the reminders are set.
+**One place for everyone you care for.** CareCircle helps the adult who's caring for a parent (and often a kid too) turn hospital and pharmacy paperwork into what actually needs to happen. Snap the pages, approve the reminders and notes, and continue your care with at least one less thing to keep track of. Next, we're building toward one shared home for a family's care, where every prescription, bill, appointment and follow-up stays in sync for everyone who helps.
 
 TECH 5900 Product Studio · Cornell Tech · Fall 2026 · Team 312
 
