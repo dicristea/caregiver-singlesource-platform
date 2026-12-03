@@ -5,7 +5,7 @@
 ### One place for everyone you care for.
 CareCircle is the one source of truth for people navigating care for the people they love: a one-stop shop for the prescriptions, bills, appointments and follow-ups that pile up after every visit. Snap a document, check what it read, and the reminders and next steps are set up for you. Less time on paperwork, more time together.
 
-The UI is built and deployed on synthetic data. Backend work is open and tracked in the [Product roadmap](#product-roadmap) and [Backend hand-off](#backend-hand-off).
+The UI is built and deployed on synthetic data. Photos are read by Claude through a Vercel Function (`api/extract.ts`). The remaining backend work is tracked in the [Product roadmap](#product-roadmap) and [Backend hand-off](#backend-hand-off).
 
 - **Live app:** `https://carecircle-caregiverplatform.vercel.app` (see [Testing on Vercel](#testing-on-vercel-no-vercel-account-needed))
 - **Design source:** [CareCircle Figma](https://www.figma.com/design/UNy0iGfSEzyws5eKAVXxOD/CareCircle--iPhone-Mockup).
@@ -25,7 +25,8 @@ The UI is built and deployed on synthetic data. Backend work is open and tracked
 | ✅ | Today, Circle, Elena (Overview / Meds / Notes / Reminders), Documents, Settings, reminder channels | Diana | |
 | ✅ | Sample pharmacy handout, 2 pages, watermarked | Diana | `public/sample/` |
 | ✅ | Typed API contract and in-browser mock | Diana | `src/api/contract.ts` |
-| 🟡 | **Real document extraction** (`extractDocument`): photo → structured details with page numbers | Backend Eng | Must delete the image after reading unless `keepPhoto` |
+| ✅ | **Real document extraction** (`extractDocument`): photo or PDF → structured details with page numbers, read by Claude | Diana | `api/extract.ts` + `src/api/httpApi.ts`. The image is never stored. Falls back to the sample with a note if reading fails |
+| ✅ | Task API prototype (Python/FastAPI): people, tasks, draft-and-approve | Yu-Jye | Separate repo `BodyHealth-Studio/bodyhealth-backend`; not connected to the app |
 | 🟡 | **Reminder delivery**: push at the scheduled time (Web Push → `public/sw.js`), plus text and email | Backend Eng | Push is the default channel |
 | 🟡 | **Persist data**: reviewed documents, reminders, privacy settings, notification preferences | Backend Eng | `saveReview`, `updateReminder`, `savePrivacySettings`, `saveNotificationPrefs` |
 | 🟡 | **Enforce privacy server-side**: circle sharing and photo deletion | Backend Eng | See [HIPAA and privacy](#hipaa-and-privacy) |
@@ -36,7 +37,7 @@ The UI is built and deployed on synthetic data. Backend work is open and tracked
 
 ### The sample document
 
-`public/sample/levothyroxine-handout.png` (page 1) and `levothyroxine-handout-p2.png` (page 2) are a **synthetic** pharmacy handout for Elena from a fictional pharmacy, watermarked *SAMPLE · FOR DEMONSTRATION ONLY*. "Try a sample document" scans it in the app. For a live demo, print page 1 and photograph it with "Scan Elena's document." Until real extraction is connected, the mock returns the same details for any photo and the review screen shows a "Demo mode" note.
+`public/sample/levothyroxine-handout.png` (page 1) and `levothyroxine-handout-p2.png` (page 2) are a **synthetic** pharmacy handout for Elena from a fictional pharmacy, watermarked *SAMPLE · FOR DEMONSTRATION ONLY*. "Try a sample document" scans it in the app. For a live demo, print page 1 and photograph it with "Scan Elena's document." "Try a sample document" returns the sample details instantly (no network). A real photo or PDF is read by Claude. If reading is off or fails, the app shows the sample details with a note saying why.
 
 ---
 
@@ -52,6 +53,12 @@ npm run preview    # serve the production build
 On a phone, open the URL in Safari → **Share → Add to Home Screen**. The app then runs full screen and can show notifications (iOS 16.4+).
 
 To reset the story: **Settings → Reset demo**.
+
+### Turning on real extraction
+
+`api/extract.ts` needs one secret: **`ANTHROPIC_API_KEY`** (from console.anthropic.com). Add it in Vercel → Project → Settings → Environment Variables (Production and Preview), then redeploy. Without it the endpoint returns 503 and the app stays in demo mode. It uses `claude-opus-5-5` at low effort, so a page takes about 10 seconds and costs a few cents.
+
+`npm run dev` has no `/api` routes, so local runs fall back to demo mode. To test extraction locally, use `npx vercel dev` with the key in `.env.local`.
 
 ## Testing on Vercel (no Vercel account needed)
 
@@ -82,11 +89,14 @@ The free plan has a single owner, so ask Diana for these:
 **React + TypeScript + Vite.** No CSS framework: design tokens are CSS variables copied from Figma (`src/styles/tokens.css`), and every UI element is a reusable React component. Icons come from `lucide-react`, routing from `react-router-dom`. UI conventions are in [CLAUDE.md](CLAUDE.md).
 
 ```
+api/
+  extract.ts           ← Vercel Function: photo → Claude → structured details
 src/
   api/
     contract.ts        ← THE backend contract (types + CareCircleApi interface)
-    mockApi.ts         ← in-browser mock the UI uses today
-    index.ts           ← one line switches mock → real backend
+    httpApi.ts         ← what the app uses: real extraction + on-device storage
+    mockApi.ts         ← in-browser mock (sample details, events in localStorage)
+    index.ts           ← one line chooses the implementation
   components/
     ui/primitives.tsx  ← Card, ListRow, Chip, Button, Toggle, Radio, Avatar, IconTile,
                           SegmentedControl, Progress, Banner, NumberedSteps, KeyValue, ScreenHeader
@@ -128,7 +138,7 @@ The UI talks to exactly one object that implements `CareCircleApi` in **`src/api
 
 ### Priorities, in order
 
-1. **Real extraction** for the sample handout and a real photo of it (`extractDocument`).
+1. ~~**Real extraction**~~ Done: `api/extract.ts` (Claude vision, structured outputs).
 2. **A reminder that actually fires** at its time as a push notification (Web Push from a server → `public/sw.js` `push` handler).
 3. **Event logging** for the experiment readout.
 

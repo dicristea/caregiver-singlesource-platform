@@ -78,8 +78,10 @@ export interface ExtractionResult {
   details: ExtractedDetail[]
   /** True if the image was deleted after reading. */
   photoDeleted: boolean
-  /** 'mock' until the real extraction backend is connected. */
+  /** 'ai' when Claude read the page; 'mock' for the bundled sample or a fallback. */
   source: 'mock' | 'ai'
+  /** Why a real photo fell back to the sample details (shown on the Review screen). */
+  fallbackReason?: 'not_configured' | 'unreadable' | 'unavailable'
 }
 
 export interface SaveReviewRequest {

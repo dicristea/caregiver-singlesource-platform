@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { api } from '../api'
 import type { EventName, ExtractionResult, NotificationPrefs, PrivacySettings, ReminderStatus } from '../api'
 import { seedDocuments, seedMedications, seedReminders } from '../data/demo'
-import type { DocRecord, Medication, Reminder } from '../data/types'
+import type { DocKind, DocRecord, Medication, Reminder } from '../data/types'
 
 /* ── State shape ─────────────────────────────────────────────────────── */
 
@@ -36,6 +36,12 @@ export interface PushPreview {
 }
 
 const STORAGE_KEY = 'cc-state-v1'
+
+/** Documents-list icon for a document Claude read. */
+function docKind(type: ExtractionResult['documentType']): DocKind {
+  const kinds: Partial<Record<ExtractionResult['documentType'], DocKind>> = { bill: 'Bill', eob: 'EOB', visit_summary: 'Visit', insurance_card: 'Card', discharge_summary: 'Dc' }
+  return kinds[type] ?? 'Rx'
+}
 
 const initialState = (): PersistedState => ({
   reminders: seedReminders,
@@ -222,9 +228,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     const doc: DocRecord = {
       id: result.documentId,
       personId: result.personId,
-      kind: 'Rx',
-      title: 'Levothyroxine handout',
-      meta: 'Prescription · Oct 13 · by Ana',
+      kind: result.source === 'ai' ? docKind(result.documentType) : 'Rx',
+      title: result.source === 'ai' ? result.title : 'Levothyroxine handout',
+      meta: result.source === 'ai' ? `${result.typeLabel} · today · by Ana` : 'Prescription · Oct 13 · by Ana',
       outcome,
       outcomeTone: 'green',
       month: 'OCTOBER',

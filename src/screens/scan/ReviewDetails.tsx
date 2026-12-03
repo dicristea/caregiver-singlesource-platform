@@ -1,15 +1,20 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { AlertTriangle, Bell, Check, ChevronDown, Clock, Image as ImageIcon, Info, Lock, Pencil, Plus, Sparkles, X } from 'lucide-react'
+import { AlertTriangle, Bell, Check, ChevronDown, Clock, FileText, Image as ImageIcon, Info, Lock, Pencil, Plus, Sparkles, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { NavBar, Page } from '../../components/layout/layout'
-import { Button, Card, Chip } from '../../components/ui/primitives'
+import { Button, Card, Chip, IconTile } from '../../components/ui/primitives'
 import type { Tone } from '../../components/ui/tone'
-import { isMockBackend } from '../../api'
-import type { DetailCategory, ExtractedDetail } from '../../api'
+import type { DetailCategory, ExtractedDetail, ExtractionResult } from '../../api'
 import { useStore } from '../../state/AppStore'
 import { UpdateReminderSheet } from './UpdateReminderSheet'
 import './review.css'
+
+const fallbackNote: Record<NonNullable<ExtractionResult['fallbackReason']>, string> = {
+  not_configured: 'Demo mode: reading is not switched on here, so these details come from the sample handout.',
+  unreadable: 'We couldn’t read that page clearly, so these details come from the sample handout. Try again in good light with the whole page in the frame.',
+  unavailable: 'Reading is unavailable right now, so these details come from the sample handout.',
+}
 
 const categoryStyle: Partial<Record<DetailCategory, { tone: Tone; icon: LucideIcon }>> = {
   how_to_take: { tone: 'green', icon: Clock },
@@ -57,7 +62,11 @@ export function ReviewDetails() {
 
       <Card shadow padding="16px" gap={0}>
         <div className="row-14">
-          <img className="review__thumb" src="/sample/levothyroxine-handout.png" alt="" />
+          {result.source === 'ai' ? (
+            <IconTile icon={FileText} size={54} />
+          ) : (
+            <img className="review__thumb" src="/sample/levothyroxine-handout.png" alt="" />
+          )}
           <div className="stack-3" style={{ flex: 1 }}>
             <span>
               <Chip tone="green" size="sm" icon={Sparkles}>
@@ -65,7 +74,7 @@ export function ReviewDetails() {
               </Chip>
             </span>
             <span style={{ fontSize: 17, fontWeight: 700 }}>{result.title}</span>
-            <span className="t-sub">For Elena · scanned just now · {result.pageCount} pages</span>
+            <span className="t-sub">For Elena · scanned just now · {result.pageCount} {result.pageCount === 1 ? 'page' : 'pages'}</span>
           </div>
         </div>
       </Card>
@@ -76,15 +85,15 @@ export function ReviewDetails() {
           Photo deleted after reading. Only the details below are kept.
         </span>
       )}
-      {isMockBackend && result.source === 'mock' && (
+      {result.fallbackReason && (
         <span className="review__demo">
           <Info size={14} strokeWidth={2.2} />
-          Demo mode: details come from the sample handout until the extraction backend is connected.
+          {fallbackNote[result.fallbackReason]}
         </span>
       )}
 
       <p style={{ fontSize: 14, lineHeight: '20px', color: 'var(--muted)' }}>
-        {critical.length} critical details found. Tap + to keep what matters.
+        {critical.length} critical {critical.length === 1 ? 'detail' : 'details'} found. Tap + to keep what matters.
       </p>
 
       {critical.map((d) => (

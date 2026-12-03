@@ -21,7 +21,8 @@ CareCircle, a Demo Day product (TECH 5900, Cornell Tech). React + TypeScript + V
 ## Backend rules
 - The **only** boundary between UI and backend is `src/api/contract.ts` (`CareCircleApi`). Screens call `api.*` (via the store), never `fetch` directly.
 - Change the contract first, then update `mockApi.ts` and the UI in the same PR.
-- The backend stack is Backend Eng's decision. Don't add backend dependencies to the UI.
+- Server code lives in `api/` (Vercel Functions). `@anthropic-ai/sdk` and `zod` are for `api/` only; never import them from `src/`.
+- `api/extract.ts` needs `ANTHROPIC_API_KEY` in Vercel. Never log document content or images there.
 
 ## HIPAA and privacy (non-negotiable)
 - **Not HIPAA compliant. No real patient information**, ever, in code, fixtures, logs, screenshots or issues.
