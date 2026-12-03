@@ -2,16 +2,17 @@
  * "Remind now": send a reminder to this phone as a real notification.
  * Used on Circle → Reminders (everyone) and Elena → Reminders. Logic: src/state/useRemindNow.ts.
  */
-import { BellRing, Route } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { BellRing, ChevronDown, Plus, Route } from 'lucide-react'
 import type { Reminder } from '../../data/types'
 import { Button, Card, Chip, Toggle } from '../ui/primitives'
 import { PersonTag } from './domain'
 
-/** "Try it on this phone" card with Remind now / In 5 s. */
+/** "Send reminder now" card with Remind now / In 5 s. */
 export function RemindNowCard({ reminder, sending, onRemind }: { reminder: Reminder; sending: boolean; onRemind: (r: Reminder, delaySeconds?: number) => void }) {
   return (
     <Card shadow gap={10}>
-      <span className="t-section">Try it on this phone</span>
+      <span className="t-section">Send reminder now</span>
       <span className="stack-2">
         <PersonTag id={reminder.personId} />
         <span className="list-row__title">
@@ -54,5 +55,29 @@ export function RemindableRow({ reminder: r, showPerson, sending, onRemind, onTo
       </button>
       <Toggle label={`${r.title} reminder`} checked={r.enabled} onChange={onToggle} />
     </div>
+  )
+}
+
+/** "+ New reminder" (not built yet: points people to scanning, which drafts reminders). */
+export function NewReminderButton({ onToast }: { onToast: (text: string) => void }) {
+  return (
+    <Button size="sm" icon={Plus} onClick={() => onToast('Scan a document and CareCircle drafts the reminders')}>
+      New reminder
+    </Button>
+  )
+}
+
+/** A collapsible list of one person's reminders (Circle → Reminders). */
+export function ReminderGroup({ title, count, defaultOpen = false, children }: { title: string; count: number; defaultOpen?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(defaultOpen)
+  return (
+    <section className="stack-8">
+      <button type="button" className="reminder-group" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span className="reminder-group__name">{title}</span>
+        <span className="reminder-group__count">{count}</span>
+        <ChevronDown size={20} strokeWidth={2} className="reminder-group__chevron" style={{ transform: open ? 'rotate(180deg)' : undefined }} />
+      </button>
+      {open && <Card pad={false}>{children}</Card>}
+    </section>
   )
 }

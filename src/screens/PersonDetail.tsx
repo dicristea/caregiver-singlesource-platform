@@ -2,7 +2,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { AlertTriangle, Bell, ChevronRight, Folder, Key, Lock, Phone, Plus, Receipt, Route, Share, Watch } from 'lucide-react'
 import { NavBar, Page } from '../components/layout/layout'
 import { MedCard, PersonCard, PersonHeader } from '../components/domain/domain'
-import { RemindableRow, RemindNowCard } from '../components/domain/RemindNow'
+import { NewReminderButton, RemindableRow, RemindNowCard } from '../components/domain/RemindNow'
 import { featuredReminder, useRemindNow } from '../state/useRemindNow'
 import { Avatar, Banner, Button, Card, Chip, IconTile, KeyValue, ListRow, Progress, SegmentedControl } from '../components/ui/primitives'
 import { careTeam, people } from '../data/demo'
@@ -59,6 +59,14 @@ function Overview() {
   const { showToast } = useStore()
   return (
     <>
+      <Card gap={10}>
+        <p className="t-section">At a glance</p>
+        <KeyValue k="Born" v="Mar 2, 1948" />
+        <KeyValue k="Conditions" v="Hypothyroidism, atrial fibrillation, hip replacement (Sep)" />
+        <KeyValue k="Language" v="Romanian · Ana interprets" />
+        <KeyValue k="Emergency" v="Ana (you) · Luca" />
+        <KeyValue k="Plan" v="Medicare Advantage · $1,240 spent this year" color="var(--green)" />
+      </Card>
       <Banner tone="red" icon={AlertTriangle}>
         <span style={{ fontSize: 14 }}>Allergic to penicillin</span>
       </Banner>
@@ -79,14 +87,6 @@ function Overview() {
         </div>
         <Progress value={1240 / 4500} tone="amber" />
         <span className="t-small">$1,240 of $4,500 out-of-pocket this year</span>
-      </Card>
-      <Card gap={10}>
-        <p className="t-section">At a glance</p>
-        <KeyValue k="Born" v="Mar 2, 1948" />
-        <KeyValue k="Conditions" v="Hypothyroidism, atrial fibrillation, hip replacement (Sep)" />
-        <KeyValue k="Language" v="Romanian · Ana interprets" />
-        <KeyValue k="Emergency" v="Ana (you) · Luca" />
-        <KeyValue k="Plan" v="Medicare Advantage · $1,240 spent this year" color="var(--green)" />
       </Card>
       <p className="t-section">Care team</p>
       <Card pad={false}>
@@ -197,9 +197,7 @@ function Reminders() {
     <>
       <div className="row-8" style={{ justifyContent: 'space-between' }}>
         <h2 className="t-h3">{mine.length - 1} reminders for Elena</h2>
-        <Button size="sm" icon={Plus} onClick={() => showToast({ text: 'Scan a document and CareCircle drafts the reminders' })}>
-          New reminder
-        </Button>
+        <NewReminderButton onToast={(text) => showToast({ text })} />
       </div>
       {featured && <RemindNowCard reminder={featured} sending={!!sending} onRemind={(r, d) => void remindNow(r, d)} />}
       {group('Daily meds', daily)}

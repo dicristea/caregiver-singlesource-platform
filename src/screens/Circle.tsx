@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, Plus } from 'lucide-react'
 import { Page, SettingsButton } from '../components/layout/layout'
 import { PersonCard, PersonTag } from '../components/domain/domain'
-import { RemindableRow, RemindNowCard } from '../components/domain/RemindNow'
+import { NewReminderButton, RemindableRow, RemindNowCard, ReminderGroup } from '../components/domain/RemindNow'
 import { featuredReminder, useRemindNow } from '../state/useRemindNow'
 import { Button, Card, IconTile, ListRow, ScreenHeader, SegmentedControl } from '../components/ui/primitives'
 import { circleOrder, people } from '../data/demo'
@@ -50,19 +50,22 @@ export function Circle() {
         </>
       ) : tab === 'reminders' ? (
         <>
+          <div className="row-8" style={{ justifyContent: 'space-between' }}>
+            <h2 className="t-h3">{all.length} reminders</h2>
+            <NewReminderButton onToast={(text) => showToast({ text })} />
+          </div>
           {featured && <RemindNowCard reminder={featured} sending={!!sending} onRemind={(r, d) => void remindNow(r, d)} />}
+          {/* Everyone in the circle, you last. Tap a name to open their list. */}
           {circleOrder.map((id) => {
             const list = all.filter((r) => r.personId === id)
-            if (!list.length) return null
             return (
-              <section key={id} className="stack-8">
-                <p className="t-section">{people[id].firstName}</p>
-                <Card pad={false}>
-                  {list.map((r) => (
-                    <RemindableRow key={r.id} reminder={r} sending={!!sending} onRemind={(x) => void remindNow(x)} onToggle={(v) => setReminderEnabled(r.id, v)} />
-                  ))}
-                </Card>
-              </section>
+              <ReminderGroup key={id} title={id === 'ana' ? 'Myself' : people[id].firstName} count={list.length}>
+                {list.length ? (
+                  list.map((r) => <RemindableRow key={r.id} reminder={r} sending={!!sending} onRemind={(x) => void remindNow(x)} onToggle={(v) => setReminderEnabled(r.id, v)} />)
+                ) : (
+                  <ListRow title="No reminders yet" subtitle="Scan a document and CareCircle drafts them" />
+                )}
+              </ReminderGroup>
             )
           })}
         </>
