@@ -21,19 +21,19 @@ Privacy comes first: the caregiver chooses who can see documents before the firs
 
 ✅ Built · 🟡 Next · ⛔ Not planned yet
 
-| Status | Feature | Notes |
-| --- | --- | --- |
-| ✅ | Multi-page scan, read on the phone | Open-source OCR; the photo is never uploaded |
-| ✅ | Review: page sources, edit, add to notes, add or update reminders | Nothing is saved without the caregiver's approval |
-| ✅ | "Remind now" push notification | Real notification on the phone (Home Screen app) |
-| ✅ | Privacy controls | The version that won our privacy experiment |
-| ✅ | Today, Circle, Elena's meds, reminders and documents, Settings | Demo data |
-| ✅ | Experiment event logging | On the device; ids and yes/no values only |
-| 🟡 | Accounts and sync across the family | Starting from the team's backend prototype |
-| 🟡 | Reminders that fire on schedule, plus text and email | Needs the server |
-| 🟡 | Reading more document types (bills, insurance letters) | |
-| 🟡 | Paid pilot with new caregivers | Our next experiment |
-| ⛔ | Wearables, the Ask navigator, language settings | Shown as "coming soon" |
+| Status | Feature | Owner | Notes |
+| --- | --- | --- | --- |
+| ✅ | Multi-page scan, read on the phone | Diana | Open-source OCR; the photo is never uploaded |
+| ✅ | Review: page sources, edit, add to notes, add or update reminders | Diana | Nothing is saved without the caregiver's approval |
+| ✅ | "Remind now" push notification | Diana | Real notification on the phone (Home Screen app) |
+| ✅ | Privacy controls | Diana | The version that won our privacy experiment |
+| ✅ | Today, Circle, Elena's meds, reminders and documents, Settings | Diana | Demo data |
+| ✅ | Experiment event logging | Diana | On the device; ids and yes/no values only |
+| 🟡 | Accounts and sync across the family | TBD | Start from Zoe's backend prototype |
+| 🟡 | Reminders that fire on schedule, plus text and email | TBD | Needs the server |
+| 🟡 | Reading more document types (bills, insurance letters) | TBD |  |
+| 🟡 | Paid pilot with new caregivers | TBD | Our next experiment |
+| ⛔ | Wearables, the Ask navigator, language settings | — | Shown as "coming soon" |
 
 ## Team
 
