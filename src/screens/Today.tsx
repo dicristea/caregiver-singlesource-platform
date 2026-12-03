@@ -40,7 +40,7 @@ export function Today() {
           </>
         }
       />
-      {handoutPending && <AlertCard tint="mint" icon={Sparkles} iconColor="var(--green)" title="4 new details to review" subtitle="From Elena’s new pharmacy handout" onClick={() => navigate('/scan')} />}
+      {handoutPending && <AlertCard tint="mint" icon={Sparkles} iconColor="var(--green)" title="4 new details to review" subtitle="From Elena’s new pharmacy handout" onClick={() => navigate('/scan/review?pending=handout')} />}
       <AlertCard tint="amber" icon={Route} iconColor="var(--amber)" title="Cardiology referral: no decision in 9 days" subtitle="Elena’s plan has it · Your next step is ready" onClick={() => navigate('/navigate/cases/cardiology')} />
 
       <div className="row-8" style={{ justifyContent: 'space-between' }}>

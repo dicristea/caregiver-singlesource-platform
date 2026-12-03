@@ -20,7 +20,7 @@ Reset the story in the app: **Settings → Reset demo**.
 1. Push a branch and open a PR into `main`. Vercel comments with a preview URL (`carecircle-caregiverplatform-git-<branch>-dicristea.vercel.app`).
 2. On the iPhone, open the preview in Safari → Share → **Add to Home Screen**, and open it from the icon. iOS only allows web notifications for Home Screen apps.
 3. **Scan:** + → Scan a document → one shutter tap per page → **Done**. Expect review cards with page numbers and the line "Read on this phone." A yellow note means the photo couldn't be read and the sample was shown instead.
-4. **Remind:** keep a card, tap **Add reminder**, then **Done**. You land on Elena → Reminders. Tap **Remind now**, or **In 10 s** and lock the phone. Expect a real notification.
+4. **Remind:** keep a card, tap **Add reminder**, then **Done**. You land on Circle → Reminders. Tap **Remind now**, or **In 5 s** and lock the phone. Expect a real notification.
 5. Merge to `main`. Production redeploys in about a minute.
 
 ### Environment variables (push only)

@@ -7,7 +7,7 @@ import type { Reminder } from '../../data/types'
 import { Button, Card, Chip, Toggle } from '../ui/primitives'
 import { PersonTag } from './domain'
 
-/** "Try it on this phone" card with Remind now / In 10 s. */
+/** "Try it on this phone" card with Remind now / In 5 s. */
 export function RemindNowCard({ reminder, sending, onRemind }: { reminder: Reminder; sending: boolean; onRemind: (r: Reminder, delaySeconds?: number) => void }) {
   return (
     <Card shadow gap={10}>
@@ -23,8 +23,8 @@ export function RemindNowCard({ reminder, sending, onRemind }: { reminder: Remin
         <Button icon={BellRing} onClick={() => onRemind(reminder)} disabled={sending}>
           Remind now
         </Button>
-        <Button variant="outline" onClick={() => onRemind(reminder, 10)} disabled={sending}>
-          In 10 s
+        <Button variant="outline" onClick={() => onRemind(reminder, 5)} disabled={sending}>
+          In 5 s
         </Button>
       </div>
     </Card>

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, Bell, Check, ChevronDown, Clock, FileText, Image as ImageIcon, Info, Lock, Pencil, Plus, Sparkles, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { NavBar, Page } from '../../components/layout/layout'
@@ -25,12 +25,17 @@ const categoryStyle: Partial<Record<DetailCategory, { tone: Tone; icon: LucideIc
 export function ReviewDetails() {
   const navigate = useNavigate()
   const store = useStore()
-  const { review, toggleKeep, finishReview, cancelReview, showToast } = store
+  const { review, toggleKeep, finishReview, cancelReview, showToast, reviewPendingHandout } = store
+  // ?pending=handout: open the handout that was already read (Today → "4 new details to review").
+  const pending = useSearchParams()[0].get('pending') === 'handout'
+  useEffect(() => {
+    if (pending && !review) reviewPendingHandout()
+  }, [pending, review, reviewPendingHandout])
   const [sheetFor, setSheetFor] = useState<string | null>(null)
   const [moreOpen, setMoreOpen] = useState(false)
   const [saving, setSaving] = useState(false)
 
-  if (!review) return <Navigate to="/" replace />
+  if (!review) return pending ? null : <Navigate to="/" replace />
   const { result, kept, edits, reminderUpdated, addedReminders } = review
   const critical = result.details.filter((d) => d.critical)
   const more = result.details.filter((d) => !d.critical)

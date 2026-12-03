@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api } from '../api'
+import { sampleExtraction } from '../api/mockApi'
 import type { EventName, ExtractionResult, NotificationPrefs, PrivacySettings, ReminderStatus } from '../api'
 import { seedDocuments, seedMedications, seedReminders } from '../data/demo'
 import type { DocKind, DocRecord, Medication, Reminder } from '../data/types'
@@ -80,6 +81,8 @@ interface Store extends PersistedState {
   saveNotif: (n: NotificationPrefs) => Promise<void>
 
   startReview: (result: ExtractionResult, real: boolean) => void
+  /** Opens the review for Elena's pharmacy handout that was already read (Today's "4 new details to review"). */
+  reviewPendingHandout: () => void
   toggleKeep: (detailId: string) => void
   editDetail: (detailId: string, text: string) => void
   applyReminderUpdate: (detailId: string, escalateToLuca: boolean) => Promise<void>
@@ -192,6 +195,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     },
     [patch],
   )
+
+  const reviewPendingHandout = useCallback(() => {
+    patch((s) => (s.review ? {} : { review: { result: sampleExtraction('elena', !s.privacy.keepPhoto), kept: [], edits: {}, reminderUpdated: false, addedReminders: [], real: false } }))
+  }, [patch])
 
   const toggleKeep = useCallback(
     (detailId: string) => {
@@ -323,6 +330,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       savePrivacy,
       saveNotif,
       startReview,
+      reviewPendingHandout,
       toggleKeep,
       editDetail,
       applyReminderUpdate,
@@ -331,7 +339,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       cancelReview,
       resetDemo,
     }),
-    [state, toast, push, addOpen, showToast, showPush, track, setReminderStatus, toggleReminderDone, setReminderEnabled, savePrivacy, saveNotif, startReview, toggleKeep, editDetail, applyReminderUpdate, addDraftReminder, finishReview, cancelReview, resetDemo],
+    [state, toast, push, addOpen, showToast, showPush, track, setReminderStatus, toggleReminderDone, setReminderEnabled, savePrivacy, saveNotif, startReview, reviewPendingHandout, toggleKeep, editDetail, applyReminderUpdate, addDraftReminder, finishReview, cancelReview, resetDemo],
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
