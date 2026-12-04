@@ -284,7 +284,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     // A medication the document introduces (e.g. a new prescription from an ER visit).
     const medRules = keptDetails.filter((d) => /^(meds|how|avoid|warn)\d*$/.test(d.id)).flatMap((d) => (edits[d.id] ? [edits[d.id]] : (d.pinAs ?? [])))
     const newMed: Medication | null =
-      !result.medicationId && result.medicationName && medRules.length
+      // Either button on the medication card is enough: its pinned rules, or a reminder for it.
+      !result.medicationId && result.medicationName && (medRules.length || result.details.some((d) => /^meds\d*$/.test(d.id) && review.addedReminders.includes(d.id)))
         ? { id: `m-${result.medicationName.toLowerCase()}`, personId: result.personId, name: result.medicationName, purpose: `New · from ${result.typeLabel.toLowerCase()}`, rules: medRules, tags: [{ label: `From ${result.typeLabel.toLowerCase()}`, tone: 'neutral', icon: 'image', to: '/people/elena/documents' }] }
         : null
     const outcome =
