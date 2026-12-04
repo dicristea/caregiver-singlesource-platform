@@ -36,8 +36,11 @@ export function ReviewDetails() {
   const [sheetFor, setSheetFor] = useState<string | null>(null)
   const [moreOpen, setMoreOpen] = useState(false)
   const [saving, setSaving] = useState(false)
+  // Set while Done saves: the review is cleared before we navigate, and the
+  // "no review → home" redirect below must not win that race.
+  const [leaving, setLeaving] = useState(false)
 
-  if (!review) return pending && (which === 'levo' || store.pendingReview) ? null : <Navigate to="/" replace />
+  if (!review) return leaving || (pending && (which === 'levo' || store.pendingReview)) ? null : <Navigate to="/" replace />
   const { result, kept, edits, reminderUpdated, addedReminders } = review
   const critical = result.details.filter((d) => d.critical)
   const more = result.details.filter((d) => !d.critical)
@@ -53,9 +56,13 @@ export function ReviewDetails() {
   const done = async () => {
     if (saving) return
     setSaving(true)
+    setLeaving(true)
     const saved = await finishReview()
     setSaving(false)
-    if (!saved) return
+    if (!saved) {
+      setLeaving(false)
+      return
+    }
     const { toMeds, remindersAdded: reminders } = saved
     navigate(reminders ? '/circle?tab=reminders' : toMeds ? '/people/elena/meds' : '/people/elena/documents', { replace: true })
     showToast({ text: reminders ? `Saved · ${reminders} reminder${reminders === 1 ? '' : 's'} added for Elena` : toMeds ? 'Saved to Elena’s meds' : 'Saved to Elena’s documents' })
