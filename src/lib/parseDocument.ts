@@ -58,7 +58,7 @@ const HEADINGS: [RegExp, Kind][] = [
 /* Headings that introduce header fields or boilerplate, not a card. */
 const SKIP_HEADINGS = /^(instructions|patient)$|patient medication information|pharmacy/i
 const FOOTER = /^(continued on page|this is a sample|keep this sheet|not real patient)|\bMRN\b|printed at|page \d+ of \d+/i
-const BULLET = /^\s*[+«•●▪◦·*=–-]\s+|^\s*[.]\s+(?=[A-Z])/
+const BULLET = /^\s*[+«»›•●▪◦·*=–~-]\s+|^\s*[.eo©®°¢]\s+(?=[A-Z])|^\s*[•●▪«»]\s*(?=[A-Z])/
 const DIAGNOSIS = /^(?:your )?diagnosis\s*:\s*(.+)$/i
 
 const clock = (minutes: number) => {
@@ -114,6 +114,21 @@ function isHeading(line: string, next: string | undefined): boolean {
 }
 
 type Section = { heading: string; page: number; paragraphs: string[]; items: string[] }
+
+/** Words that start a medication instruction but are never a drug name. */
+const NOT_DRUG = /^(Take|Do|Dont|Don|Stop|Your|You|Call|If|Use|Avoid|Continue|This|The|That|It|Keep|Ask|Tell|Make|Never|When|For|Please|Return|Follow|Go|See|Check|Watch|Rest|Apply|Medication|Medications|Medicine|Medicines|Anti|Over|Only|Each|Daily|Dose|Total|Maximum)$/
+
+/**
+ * The drug a "Your medications" section introduces: a capitalized word that starts a line
+ * mentioning a medication, pharmacy or dose ("Naproxen (an anti-inflammatory medication) has been
+ * sent to your pharmacy"). Looks at bullets and plain lines, since OCR sometimes drops the bullet.
+ */
+function findDrug(s: Section): { name: string; line: string } | undefined {
+  for (const line of [...s.items, ...s.paragraphs]) {
+    const name = /^([A-Z][a-z]{3,})\b/.exec(line)?.[1]
+    if (name && !NOT_DRUG.test(name) && /\b(medications?|medicines?|pharmacy|prescri\w*|tablets?|capsules?|\d+\s*(?:mg|mcg))\b/i.test(line)) return { name, line }
+  }
+}
 
 function splitSections(pages: string[][]): { sections: Section[]; pagesSeen: number[] } {
   const sections: Section[] = []
@@ -206,7 +221,9 @@ export function parseDocument(pages: string[][]): ParsedDocument | null {
         continue
       }
       // Pull out the items that ask for action; summarize the rest under the section's heading.
-      const drugName = kind === K.meds ? /^([A-Z][a-z]{3,})\b/.exec(s.items[0])?.[1] : undefined
+      const drug = kind === K.meds ? findDrug(s) : undefined
+      const drugName = drug?.name
+      const drugIdx = drug ? s.items.indexOf(drug.line) : -1
       if (drugName) medicationName ||= drugName
       const rest: string[] = []
       s.items.forEach((item, i) => {
@@ -214,9 +231,9 @@ export function parseDocument(pages: string[][]): ParsedDocument | null {
         if (own === K.how && drugName) {
           // The drug and "take with food" may share one bullet; don't repeat its first sentence.
           const rest = item.slice(firstSentences(item, 1).length).trim()
-          const how = i === 0 && rest ? firstSentences(rest, 1) : firstSentences(item, 1)
+          const how = i === drugIdx && rest ? firstSentences(rest, 1) : firstSentences(item, 1)
           // A new medication with no time on the page: suggest Elena's breakfast time (8 AM in the demo data), which she can change.
-          add(K.meds, s.page, i === 0 ? firstSentences(item, 2) : `${firstSentences(s.items[0], 1)} ${how}`, {
+          add(K.meds, s.page, i === drugIdx ? firstSentences(item, 2) : `${firstSentences(drug!.line, 1)} ${how}`, {
             pinAs: [shortRule(how)],
             actions: ['add_to_notes', 'add_reminder'],
             reminderDraft: { time: '8:00 AM', title: drugName, note: /with food/i.test(how) ? 'With breakfast · dose as on the label' : 'Dose as on the label' },
@@ -232,9 +249,9 @@ export function parseDocument(pages: string[][]): ParsedDocument | null {
               })
             }
           }
-        } else if (own && !(i === 0 && drugName)) {
+        } else if (own && i !== drugIdx) {
           add(own, s.page, firstSentences(item, 2), own === K.avoid || own === K.warn ? { pinAs: [shortRule(item)] } : {})
-        } else if (!(i === 0 && drugName)) rest.push(item)
+        } else if (i !== drugIdx) rest.push(item)
       })
       if (rest.length && kind !== K.next) {
         // Leftover items get their own id so they never take the first (critical) slot of their kind.

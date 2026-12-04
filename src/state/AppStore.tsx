@@ -243,7 +243,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       const { reminderId, newNote } = d.reminderUpdate
       patch((s) => ({
         reminders: s.reminders.map((r) => (r.id === reminderId ? { ...r, note: newNote, escalateToLuca } : r)),
-        review: s.review ? { ...s.review, reminderUpdated: true, kept: s.review.kept.includes(detailId) ? s.review.kept : [...s.review.kept, detailId] } : null,
+        review: s.review ? { ...s.review, reminderUpdated: true } : null,
       }))
       await api.updateReminder({ reminderId, note: newNote, escalateToLuca })
       track('reminder_updated', { reminderId })
@@ -271,7 +271,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     const keptDetails = result.details.filter((d) => kept.includes(d.id))
     const newRules = keptDetails.flatMap((d) => (edits[d.id] ? [edits[d.id]] : (d.pinAs ?? [])))
     // Reminders the caregiver added from this document ("Add reminder").
-    const newReminders: Reminder[] = keptDetails
+    const newReminders: Reminder[] = result.details
       .filter((d) => d.reminderDraft && review.addedReminders.includes(d.id))
       .map((d) => {
         const draft = d.reminderDraft!

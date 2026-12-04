@@ -122,7 +122,6 @@ export function ReviewDetails() {
           onUpdateReminder={() => setSheetFor(d.id)}
           onAddReminder={() => {
             store.addDraftReminder(d.id)
-            if (!kept.includes(d.id)) toggleKeep(d.id)
             showToast({ text: `Reminder added · ${d.reminderDraft?.time ?? ''}` })
           }}
         />
