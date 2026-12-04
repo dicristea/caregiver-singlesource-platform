@@ -133,19 +133,14 @@ function Overview() {
 }
 
 function Meds() {
-  const { medications, showToast } = useStore()
+  const { medications } = useStore()
   const meds = medications.filter((m) => m.personId === 'elena')
   return (
     <>
       <Banner tone="red" icon={AlertTriangle}>
         Allergic to penicillin
       </Banner>
-      <div className="row-8" style={{ justifyContent: 'space-between' }}>
-        <h2 className="t-h3">{meds.length} medications</h2>
-        <Button variant="soft" size="sm" icon={Plus} onClick={() => showToast({ text: 'Tip: scanning the pharmacy label is fastest' })}>
-          Add medication
-        </Button>
-      </div>
+      <h2 className="t-h3">{meds.length} medications</h2>
       {meds.map((m) => (
         <MedCard key={m.id} med={m} />
       ))}

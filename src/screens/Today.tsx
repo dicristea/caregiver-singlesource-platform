@@ -51,7 +51,7 @@ export function Today() {
           onClick={() => navigate('/scan/review?pending=handout')}
         />
       )}
-      <AlertCard tint="amber" icon={Route} iconColor="var(--amber)" title="Cardiology referral: no decision in 9 days" subtitle="Elena’s plan has it · Your next step is ready" onClick={() => navigate('/navigate/cases/cardiology')} />
+      <AlertCard tint="amber" icon={Route} iconColor="var(--amber)" title="Cardiology referral: no decision in 9 days" subtitle="For Elena · Your next step is ready" onClick={() => navigate('/navigate/cases/cardiology')} />
 
       <div className="row-8" style={{ justifyContent: 'space-between' }}>
         <h2 className="t-h3">Today</h2>
