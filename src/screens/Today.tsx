@@ -5,6 +5,7 @@ import { AlertCard, ReminderRow } from '../components/domain/domain'
 import { Button, Card, ScreenHeader } from '../components/ui/primitives'
 import { TODAY_LABEL } from '../data/demo'
 import { useStore } from '../state/AppStore'
+import { typeLabelInSentence } from '../api'
 
 /** 01 — Today: what is due, across everyone. */
 export function Today() {
@@ -47,7 +48,7 @@ export function Today() {
           icon={Sparkles}
           iconColor="var(--green)"
           title={`${pendingCount} new ${pendingCount === 1 ? 'detail' : 'details'} to review`}
-          subtitle={`${pendingReview.title} · from Elena’s ${pendingReview.typeLabel.toLowerCase()}`}
+          subtitle={`${pendingReview.title} · from Elena’s ${typeLabelInSentence(pendingReview.typeLabel)}`}
           onClick={() => navigate('/scan/review?pending=handout')}
         />
       )}

@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { api } from '../api'
+import { api, typeLabelInSentence } from '../api'
 import { sampleExtraction } from '../api/mockApi'
 import type { EventName, ExtractionResult, NotificationPrefs, PrivacySettings, ReminderStatus } from '../api'
 import { seedDocuments, seedMedications, seedReminders } from '../data/demo'
@@ -286,7 +286,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     const newMed: Medication | null =
       // Either button on the medication card is enough: its pinned rules, or a reminder for it.
       !result.medicationId && result.medicationName && (medRules.length || result.details.some((d) => /^meds\d*$/.test(d.id) && review.addedReminders.includes(d.id)))
-        ? { id: `m-${result.medicationName.toLowerCase()}`, personId: result.personId, name: result.medicationName, purpose: `New · from ${result.typeLabel.toLowerCase()}`, rules: medRules, tags: [{ label: `From ${result.typeLabel.toLowerCase()}`, tone: 'neutral', icon: 'image', to: '/people/elena/documents' }] }
+        ? { id: `m-${result.medicationName.toLowerCase()}`, personId: result.personId, name: result.medicationName, purpose: `New · from ${typeLabelInSentence(result.typeLabel)}`, rules: medRules, tags: [{ label: `From ${typeLabelInSentence(result.typeLabel)}`, tone: 'neutral', icon: 'image', to: '/people/elena/documents' }] }
         : null
     const outcome =
       [

@@ -166,3 +166,8 @@ export interface CareCircleApi {
    */
   remindNow(req: { title: string; body: string; delaySeconds?: number }): Promise<{ via: 'push' | 'local' | 'preview'; note?: string }>
 }
+
+/** "Pharmacy handout" → "pharmacy handout", but "ER instructions" keeps its acronym. For use mid-sentence. */
+export function typeLabelInSentence(label: string): string {
+  return /^[A-Z]{2}/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1)
+}
