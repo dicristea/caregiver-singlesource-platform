@@ -58,7 +58,7 @@ const HEADINGS: [RegExp, Kind][] = [
 /* Headings that introduce header fields or boilerplate, not a card. */
 const SKIP_HEADINGS = /^(instructions|patient)$|patient medication information|pharmacy/i
 const FOOTER = /^(continued on page|this is a sample|keep this sheet|not real patient)|\bMRN\b|printed at|page \d+ of \d+/i
-const BULLET = /^\s*[+«»›•●▪◦·*=–~-]\s+|^\s*[.eo©®°¢]\s+(?=[A-Z])|^\s*[•●▪«»]\s*(?=[A-Z])/
+const BULLET = /^\s*[+«»›>•●▪◦·*=–~°-]{1,3}\s+|^\s*[.eo©®¢]\s+(?=[A-Z])|^\s*[•●▪«»]\s*(?=[A-Z])/
 const DIAGNOSIS = /^(?:your )?diagnosis\s*:\s*(.+)$/i
 
 const clock = (minutes: number) => {
@@ -224,6 +224,7 @@ export function parseDocument(pages: string[][]): ParsedDocument | null {
       const drug = kind === K.meds ? findDrug(s) : undefined
       const drugName = drug?.name
       const drugIdx = drug ? s.items.indexOf(drug.line) : -1
+      const medsBefore = details.filter((d) => d.id.startsWith('meds')).length
       if (drugName) medicationName ||= drugName
       const rest: string[] = []
       s.items.forEach((item, i) => {
@@ -253,6 +254,13 @@ export function parseDocument(pages: string[][]): ParsedDocument | null {
           add(own, s.page, firstSentences(item, 2), own === K.avoid || own === K.warn ? { pinAs: [shortRule(item)] } : {})
         } else if (i !== drugIdx) rest.push(item)
       })
+      // Safety net: the drug was found but no card was made for it (e.g. OCR merged its bullets).
+      if (drug && details.filter((d) => d.id.startsWith('meds')).length === medsBefore) {
+        add(K.meds, s.page, firstSentences(drug.line, 2), {
+          actions: ['add_to_notes', 'add_reminder'],
+          reminderDraft: { time: '8:00 AM', title: drug.name, note: /with food/i.test(s.items.join(' ')) ? 'With breakfast · dose as on the label' : 'Dose as on the label' },
+        })
+      }
       if (rest.length && kind !== K.next) {
         // Leftover items get their own id so they never take the first (critical) slot of their kind.
         add(kind && kind !== K.meds ? { ...kind, id: `${kind.id}more`, critical: false } : { id: 'note', category: 'other', label: sentenceCase(s.heading || 'Note').slice(0, 28), critical: false }, s.page, rest.slice(0, 2).map((x) => firstSentences(x, 1)).join(' '))

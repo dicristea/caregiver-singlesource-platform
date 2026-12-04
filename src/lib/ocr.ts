@@ -32,7 +32,8 @@ export function warmUpOcr() {
 /** Read the text on a photo. Returns lines and Tesseract's mean confidence (0–100). */
 export async function recognize(image: Blob): Promise<{ lines: string[]; confidence: number }> {
   const w = await getWorker()
-  const { data } = await w.recognize(image)
+  // rotateAuto straightens a tilted photo first; a few degrees of tilt otherwise garbles whole lines.
+  const { data } = await w.recognize(image, { rotateAuto: true })
   const lines = data.text
     .split('\n')
     .map((l) => l.trim())
